@@ -7,6 +7,34 @@ und dieses Projekt verwendet [Semantic Versioning](https://semver.org/lang/de/).
 
 ---
 
+## [0.21.0] - 2026-11-09
+
+Sicherheitsumbau nach einem Befund aus dem Alltag: Auf einer Kundenseite war die Arbeitssitzung zu, und der Agent konnte trotzdem veroeffentlichte Seiten aendern. "Sitzung beendet" las sich wie "gesperrt", war es aber nicht.
+
+### Geaendert (bricht Bestehendes)
+
+- **Ohne Arbeitssitzung ist der Agent komplett ausgesperrt, auch vom Lesen.** Jedes Werkzeug lehnt mit dem neuen Code `wpmcp_session_closed` ab, bevor es laeuft (an der einen Stelle, die jede Ability durchlaeuft, `wpmcp_register_ability`), und die Rechte des Agenten fallen auf Lesen zurueck, damit WordPress jede Bearbeitung ein zweites Mal ablehnt. Ein abgeflossenes Anwendungspasswort oder ein Agent, den Text auf einer gelesenen Seite in die Irre fuehrt, bekommt nichts, solange niemand arbeitet. Das Marker-Recht bleibt, damit ein Client sich verbinden und die Begruendung hoeren kann.
+- **Eine Sitzung erlaubt genau das, was eingestellt ist, nicht mehr.** Bisher hob sie alles auf das Weiteste: veroeffentlichte Seiten, Muster schreibbar, dynamische Daten, Theme-Bausteine, Templates und Menues. Jetzt gelten Stufe, zusaetzliche Post-Types, Muster und dynamische Daten so, wie sie gespeichert sind. Der Abschnitt heisst "Was eine Sitzung erlaubt". Die Funktionen `wpmcp_session_post_types()` und `wpmcp_session_building_block_types()` und der Filter `wpmcp_session_post_types` sind entfernt; Theme-Bausteine kommen per Haken dazu.
+- **Veroeffentlichen nur auf der Stufe "Entwuerfe und veroeffentlichte Seiten".** Auf "Entwuerfe" sagt die Einstellung, dass nichts live geht, und eine Sitzung tut, was gespeichert ist. Bilder hochladen geht auf jeder Schreibstufe, beides weiterhin nur in einer Sitzung.
+- **Nach dem Update ist jede Seite gesperrt**, bis jemand eine Sitzung oeffnet. Wer den Agenten dauerhaft drin haben will, setzt `WPMCP_ACCESS_LEVEL` in der `wp-config.php`; dann laufen die Werkzeuge ohne Sitzung, Veroeffentlichen und Hochladen brauchen trotzdem eine (`media-upload` antwortet dort `wpmcp_session_required`).
+
+### Neu
+
+- **Sitzung fuer 24 Stunden**, fuer Arbeit, die ueber Nacht laeuft.
+- **Admin-Leiste zeigt "MCP: gesperrt"** mit "Oeffnen fuer 1 Stunde … 24 Stunden" darunter, ein Klick von jedem Bildschirm, auch im Frontend. Waehrend einer Sitzung wie bisher die Restzeit und "Sitzung jetzt beenden".
+- **Kein Neuverbinden beim Oeffnen oder Schliessen einer Sitzung:** Die Werkzeugliste folgt weiter der gespeicherten Stufe, die Werkzeuge funktionieren oder lehnen ab.
+
+### API
+
+- `contractVersion` bleibt 1. Neuer Fehlercode `wpmcp_session_closed`. Was Clients wissen muessen: Ausserhalb einer Sitzung antwortet jedes Werkzeug mit diesem Fehler, auch `site-info`; nach dem Oeffnen derselbe Aufruf ohne Neuverbinden. `site-info` beschreibt in `capabilities.explains` und `capabilities.workSession`, was die Sitzung erlaubt.
+
+### Tests
+
+- **Neu gegen echtes WordPress: `SessionLockTest`** (jedes Werkzeug lehnt ohne Sitzung ab, auch Lesen, WordPress lehnt die Bearbeitung zusaetzlich ab; ueber den echten MCP-Endpunkt verbindet der Client, hoert `[wpmcp_session_closed]` und arbeitet nach dem Oeffnen ohne Neuverbinden; eine Sitzung erlaubt nur das Gespeicherte). Die Basisklasse oeffnet fuer alle anderen Tests eine Sitzung (`close_session()` fuer die Sperre). Die Veroeffentlichungs-Tests laufen auf der Vollstufe, ein neuer prueft die Ablehnung ohne Sitzung.
+- `tests/work-session.php`, `tests/register-abilities.php` und `tests/render-admin.php` auf das neue Modell umgestellt (Sperre, Fehlercode vor jeder Argumentpruefung, Rechte nur Lesen ohne Sitzung, 24 Stunden, Admin-Leiste oeffnet per Link).
+
+---
+
 ## [0.20.2] - 2026-10-07
 
 Vier Befunde aus dem Einsatz auf staging.maxport.ch (SiteGround, Elementor 4.3.4).
