@@ -21,6 +21,7 @@ class CapabilityGrantTest extends WPMCP_Real_TestCase {
 	}
 
 	public function test_publishing_in_a_session_works_and_the_grant_ends_with_the_save() {
+		$this->set_level( 'full' );
 		$this->open_session();
 		$id    = $this->page( self::CONTENT );
 		$agent = $this->agent();
@@ -44,7 +45,7 @@ class CapabilityGrantTest extends WPMCP_Real_TestCase {
 		$this->assertFalse( has_filter( 'user_has_cap' ) && $this->grants_at( 100 ), 'no grant filter left behind' );
 	}
 
-	public function test_publishing_outside_a_session_is_refused() {
+	public function test_publishing_at_the_drafts_level_is_refused_even_in_a_session() {
 		$id = $this->page( self::CONTENT );
 		$this->act_as( $this->agent() );
 
@@ -61,7 +62,27 @@ class CapabilityGrantTest extends WPMCP_Real_TestCase {
 		$this->assertSame( 'draft', $this->stored( $id, 'post_status' ) );
 	}
 
+	public function test_publishing_outside_a_session_is_refused() {
+		$this->set_level( 'full' );
+		$this->close_session();
+		$id = $this->page( self::CONTENT );
+		$this->act_as( $this->agent() );
+
+		$result = $this->execute(
+			'wpmcp/content-write',
+			array(
+				'post_id' => $id,
+				'status'  => 'publish',
+				'dry_run' => false,
+			)
+		);
+
+		$this->assertTrue( is_wp_error( $result ) && 'wpmcp_session_closed' === $result->get_error_code(), $this->explain( $result ) );
+		$this->assertSame( 'draft', $this->stored( $id, 'post_status' ) );
+	}
+
 	public function test_a_save_that_throws_leaves_no_grant_and_kses_in_place() {
+		$this->set_level( 'full' );
 		$this->open_session();
 		$id = $this->page( self::CONTENT . '<!-- wp:html --><iframe src="https://player.example/1"></iframe><!-- /wp:html -->' );
 		$this->act_as( $this->agent() );
@@ -115,16 +136,17 @@ class CapabilityGrantTest extends WPMCP_Real_TestCase {
 			$this->assertSame( $expected, $this->stored_role_caps(), "at level {$level}" );
 		}
 
-		$this->set_level( 'draft' );
+		$this->set_level( 'full' );
 		$this->open_session();
 		$this->assertSame( $expected, $this->stored_role_caps(), 'during a session' );
 
 		// What the level adds is worked out per check, not stored.
 		$agent = $this->agent();
-		$this->assertTrue( user_can( $agent->ID, 'edit_published_pages' ), 'the session gives it' );
+		$this->assertTrue( user_can( $agent->ID, 'edit_published_pages' ), 'the session at the full level gives it' );
 		update_option( 'wpmcp_work_session_until', time() - 1 );
 		$this->assertFalse( user_can( $agent->ID, 'edit_published_pages' ), 'gone the second the session ends, no request needed' );
-		$this->assertTrue( user_can( $agent->ID, 'edit_pages' ), 'the configured level stays' );
+		$this->assertFalse( user_can( $agent->ID, 'edit_pages' ), 'and so is every other edit: locked out means reading only' );
+		$this->assertTrue( user_can( $agent->ID, WPMCP_CAP ), 'the marker stays, so a client can still connect and hear why' );
 	}
 
 	public function test_caps_a_role_editor_stored_do_not_count_and_are_tidied_away() {

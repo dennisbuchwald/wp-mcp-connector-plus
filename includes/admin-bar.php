@@ -2,11 +2,10 @@
 /**
  * A running work session, visible on every screen.
  *
- * A session is the widest state the site can be in, and the settings
- * page is the one place that said so. Someone who opened it in the
- * morning and is now editing a page in the front end had no reminder.
- * The admin bar is on every screen they see, front end included; while a
- * session runs it shows how long is left and offers to close it.
+ * A session is the only time the agent may act, and the settings page
+ * was the one place that said whether one runs. The admin bar is on every
+ * screen, front end included: it shows how long is left or that the agent
+ * is locked out, and opens or closes a session in one click.
  *
  * Costs one capability check and, for administrators, one option read
  * per page view; nothing at all for anyone else.
@@ -38,7 +37,13 @@ function wpmcp_session_time_left( $seconds ) {
 }
 
 /**
- * Add the node while a session runs, for those who can close it.
+ * Session state for administrators, on every screen.
+ *
+ * While a session runs: how long is left, and a link to close it. While
+ * none runs: that the agent is locked out, and one click per length to
+ * open one, so starting work never needs a detour through Tools. On a
+ * site where wp-config.php fixes the level there is nothing to open, and
+ * nothing to show while no session runs.
  *
  * @param \WP_Admin_Bar $bar The admin bar.
  */
@@ -48,7 +53,7 @@ function wpmcp_admin_bar_session( $bar ) {
 	}
 
 	$until = wpmcp_work_session_expires();
-	if ( ! $until ) {
+	if ( ! $until && defined( 'WPMCP_ACCESS_LEVEL' ) ) {
 		return;
 	}
 
@@ -60,6 +65,39 @@ function wpmcp_admin_bar_session( $bar ) {
 		admin_url( 'tools.php' )
 	);
 
+	$action = function ( array $args ) {
+		return wp_nonce_url(
+			add_query_arg( array_merge( array( 'action' => 'wpmcp_session' ), $args ), admin_url( 'admin-post.php' ) ),
+			'wpmcp_work_session'
+		);
+	};
+
+	if ( ! $until ) {
+		$bar->add_node(
+			array(
+				'id'    => 'wpmcp-session',
+				'title' => esc_html__( 'MCP: locked', 'wp-mcp-connector-plus' ),
+				'href'  => $settings,
+				'meta'  => array(
+					'title' => __( 'The MCP agent is locked out. Open a work session to let it work.', 'wp-mcp-connector-plus' ),
+				),
+			)
+		);
+
+		foreach ( wpmcp_work_session_lengths() as $hours => $label ) {
+			$bar->add_node(
+				array(
+					'parent' => 'wpmcp-session',
+					'id'     => 'wpmcp-session-open-' . (int) $hours,
+					/* translators: %s: session length, e.g. "4 hours" */
+					'title'  => esc_html( sprintf( __( 'Open for %s', 'wp-mcp-connector-plus' ), $label ) ),
+					'href'   => $action( array( 'wpmcp_session_start' => (int) $hours ) ),
+				)
+			);
+		}
+		return;
+	}
+
 	$bar->add_node(
 		array(
 			'id'    => 'wpmcp-session',
@@ -67,7 +105,7 @@ function wpmcp_admin_bar_session( $bar ) {
 			'title' => esc_html( sprintf( __( 'MCP session: %s', 'wp-mcp-connector-plus' ), wpmcp_session_time_left( $until - time() ) ) ),
 			'href'  => $settings,
 			'meta'  => array(
-				'title' => __( 'An MCP work session is running: the agent may change published pages, publish and upload images until it ends.', 'wp-mcp-connector-plus' ),
+				'title' => __( 'An MCP work session is running: the agent may do what the access settings allow until it ends.', 'wp-mcp-connector-plus' ),
 			),
 		)
 	);
@@ -77,16 +115,7 @@ function wpmcp_admin_bar_session( $bar ) {
 			'parent' => 'wpmcp-session',
 			'id'     => 'wpmcp-session-close',
 			'title'  => esc_html__( 'Close session now', 'wp-mcp-connector-plus' ),
-			'href'   => wp_nonce_url(
-				add_query_arg(
-					array(
-						'action'             => 'wpmcp_session',
-						'wpmcp_session_stop' => 1,
-					),
-					admin_url( 'admin-post.php' )
-				),
-				'wpmcp_work_session'
-			),
+			'href'   => $action( array( 'wpmcp_session_stop' => 1 ) ),
 		)
 	);
 }

@@ -973,7 +973,7 @@ function wpmcp_placement_diff( $post, array $args ) {
 				'"%s" is not a status this connector sets%s. Allowed: %s.',
 				$status,
 				'publish' === $status
-					? ' outside a work session — publishing becomes possible only while the site owner has one open'
+					? ' here — publishing needs a work session and the level "Drafts and published pages"; ask the site owner for that level'
 					: '',
 				implode( ', ', wpmcp_writable_statuses() )
 			);

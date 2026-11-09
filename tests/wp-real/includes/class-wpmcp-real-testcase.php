@@ -22,6 +22,11 @@ abstract class WPMCP_Real_TestCase extends WP_UnitTestCase {
 		$this->request_globals = array( $_SERVER, $_GET, $_REQUEST );
 		self::reset_abilities();
 		self::reset_mcp_adapter();
+
+		// Since 0.21 the agent is locked out between sessions. Most tests
+		// are about what a tool does, so they run in one; the tests about
+		// the lock close it themselves (close_session).
+		update_option( 'wpmcp_work_session_until', time() + HOUR_IN_SECONDS, false );
 	}
 
 	public function tear_down() {
@@ -105,6 +110,14 @@ abstract class WPMCP_Real_TestCase extends WP_UnitTestCase {
 	 */
 	protected function set_level( $level ) {
 		update_option( 'wpmcp_access_level', $level );
+		self::reset_abilities();
+	}
+
+	/**
+	 * Close the work session set_up opened: the agent is locked out.
+	 */
+	protected function close_session() {
+		delete_option( 'wpmcp_work_session_until' );
 		self::reset_abilities();
 	}
 

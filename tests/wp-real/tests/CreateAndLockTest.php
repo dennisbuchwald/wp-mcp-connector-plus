@@ -65,6 +65,7 @@ class CreateAndLockTest extends WPMCP_Real_TestCase {
 	}
 
 	public function test_create_with_content_and_publish_in_a_session() {
+		$this->set_level( 'full' );
 		$this->open_session();
 		$this->act_as( $this->agent() );
 

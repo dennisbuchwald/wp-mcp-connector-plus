@@ -179,9 +179,13 @@ function wpmcp_site_info() {
 	// Built from the session state: "publishing is never possible" was
 	// printed here while a session had made it possible, and an agent
 	// believes the sentence it reads over the field next to it.
-	$publishing = $session
-		? 'Publishing (status publish) and media-upload work until the work session ends.'
-		: 'Publishing and media-upload need a work session, which only the site owner can open; until then new pages stay drafts.';
+	if ( ! $session ) {
+		$publishing = 'The level is fixed in wp-config.php, so the tools work without a work session; publishing and media-upload still need one, which only the site owner can open.';
+	} elseif ( wpmcp_live_edit_enabled() ) {
+		$publishing = 'A work session is open: publishing (status publish) and media-upload work until it ends. Outside a session every tool refuses with wpmcp_session_closed.';
+	} else {
+		$publishing = 'A work session is open: media-upload works until it ends. Publishing needs the level "Drafts and published pages", so new pages stay drafts. Outside a session every tool refuses with wpmcp_session_closed.';
+	}
 
 	$info['capabilities'] = array(
 		'accessLevel' => $level,
@@ -229,11 +233,13 @@ function wpmcp_site_info() {
 			? array(
 				'active'   => true,
 				'until'    => gmdate( 'c', wpmcp_work_session_expires() ),
-				'explains' => 'A work session is open: status publish and media-upload work until it ends.',
+				'explains' => wpmcp_live_edit_enabled()
+					? 'A work session is open: every tool works, status publish and media-upload included, until it ends. Then every tool refuses with wpmcp_session_closed until the site owner opens the next one.'
+					: 'A work session is open: every tool works until it ends, media-upload included; status publish needs the level "Drafts and published pages". Then every tool refuses with wpmcp_session_closed.',
 			)
 			: array(
 				'active'   => false,
-				'explains' => 'Publishing and media-upload only work while the site owner has a work session open. Outside one, status publish fails validation and media-upload is refused with wpmcp_session_required; the tool list stays the same either way.',
+				'explains' => 'The level is fixed in wp-config.php, so the tools work without a session. Publishing and media-upload still need a work session the site owner opens; outside one, status publish fails validation and media-upload is refused with wpmcp_session_required.',
 			);
 	}
 

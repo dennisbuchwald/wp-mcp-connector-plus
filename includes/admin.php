@@ -258,7 +258,7 @@ add_action( 'admin_post_wpmcp_setup', 'wpmcp_admin_post_setup' );
  * Its own form rather than part of the settings form: opening a window is
  * an action with a time attached, not a preference, and it must not ride
  * along with a Save somebody pressed for another reason. A GET with a
- * nonce is accepted for "close", so the admin bar can close a session
+ * nonce is accepted too, so the admin bar can open or close a session
  * from any screen, the front end included; it returns to that screen.
  */
 function wpmcp_admin_post_session() {
@@ -269,7 +269,7 @@ function wpmcp_admin_post_session() {
 		$was_running = wpmcp_work_session_active();
 		wpmcp_end_work_session();
 		if ( $was_running ) {
-			wpmcp_admin_flash( 'success', __( 'The work session is closed. Everything is back to the saved settings.', 'wp-mcp-connector-plus' ) );
+			wpmcp_admin_flash( 'success', __( 'The work session is closed. The agent is locked out again.', 'wp-mcp-connector-plus' ) );
 		}
 	} elseif ( isset( $_REQUEST['wpmcp_session_start'] ) ) {
 		wpmcp_start_work_session( (int) $_REQUEST['wpmcp_session_start'] );
@@ -621,7 +621,7 @@ function wpmcp_render_connection_tab() {
 }
 
 /**
- * Access tab: the work session, then the settings it falls back to.
+ * Access tab: the work session, then what a session allows.
  */
 function wpmcp_render_access_tab() {
 	$session_until = wpmcp_work_session_expires();
@@ -636,20 +636,25 @@ function wpmcp_render_access_tab() {
 				<?php
 				printf(
 					/* translators: %s: remaining time, e.g. "3 hours". */
-					esc_html__( 'Everything is open for another %s: published pages, synced patterns, dynamic data, theme building blocks and templates, and the agent may publish and upload images. It closes itself, you do not have to remember it.', 'wp-mcp-connector-plus' ),
+					esc_html__( 'For another %s the agent may do exactly what the settings below allow. Then it is locked out again on its own, you do not have to remember it.', 'wp-mcp-connector-plus' ),
 					esc_html( wpmcp_work_session_remaining() )
 				);
 				?>
 			</p>
+		<?php elseif ( defined( 'WPMCP_ACCESS_LEVEL' ) ) : ?>
+			<p>
+				<strong><?php esc_html_e( 'The agent is always in on this site.', 'wp-mcp-connector-plus' ); ?></strong>
+				<?php esc_html_e( 'WPMCP_ACCESS_LEVEL in wp-config.php fixes the level, so the settings below apply around the clock. Publishing and uploading images still need a work session.', 'wp-mcp-connector-plus' ); ?>
+			</p>
 		<?php else : ?>
 			<p>
-				<strong><?php esc_html_e( 'Working on the site?', 'wp-mcp-connector-plus' ); ?></strong>
-				<?php esc_html_e( 'Open everything for a set time instead of leaving a wide setting on. A session lifts the access level to published pages, makes synced patterns editable, allows dynamic data and brings theme building blocks, templates and navigation menus into scope. Other non-public post types, customer data above all, stay a tick somebody makes on purpose. It is also the only time the agent may publish and upload images: opening a session is deciding that what gets built in it may go live. It closes itself when the time is up; the settings below are what the site falls back to.', 'wp-mcp-connector-plus' ); ?>
+				<strong><?php esc_html_e( 'The agent is locked out.', 'wp-mcp-connector-plus' ); ?></strong>
+				<?php esc_html_e( 'Outside a work session every tool refuses, reading included, so a leaked application password is worthless while nobody is working. Working on the site? Open a session: for that time the agent may do exactly what the settings below allow. It closes itself when the time is up.', 'wp-mcp-connector-plus' ); ?>
 			</p>
 		<?php endif; ?>
 
 		<p class="description">
-			<?php esc_html_e( 'A session widens what the agent may do with the tools it already has. It does not add tools: the tool list follows the level below, because MCP clients read it once when they connect and never ask again.', 'wp-mcp-connector-plus' ); ?>
+			<?php esc_html_e( 'Opening or closing a session needs no reconnect: the agent keeps its tools, they simply work or refuse. Only changing the level below changes which tools exist, and a connected client sees that after it reconnects.', 'wp-mcp-connector-plus' ); ?>
 		</p>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wpmcp-session-actions">
@@ -662,23 +667,10 @@ function wpmcp_render_access_tab() {
 					<button type="submit" class="button" name="wpmcp_session_start" value="<?php echo esc_attr( $hours ); ?>"><?php echo esc_html( $label ); ?></button>
 				<?php endforeach; ?>
 			<?php endif; ?>
-			<?php if ( $read_only ) : ?>
-				<span class="wpmcp-session-note">
-					<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
-					<?php
-					printf(
-						/* translators: 1: name of the drafts level, 2: name of the widest level */
-						esc_html__( 'The level is "Read only", so the agent has no write tools and a session cannot give it any. Set the level to "%1$s" or "%2$s" to let the agent write during a session.', 'wp-mcp-connector-plus' ),
-						esc_html( $levels['draft']['label'] ),
-						esc_html( $levels['full']['label'] )
-					);
-					?>
-				</span>
-			<?php endif; ?>
 		</form>
 	</div>
 
-	<h2><?php esc_html_e( 'Settings', 'wp-mcp-connector-plus' ); ?></h2>
+	<h2><?php esc_html_e( 'What a session allows', 'wp-mcp-connector-plus' ); ?></h2>
 	<form method="post" action="options.php">
 		<?php settings_fields( 'wpmcp_settings' ); ?>
 		<table class="form-table" role="presentation">
@@ -699,8 +691,8 @@ function wpmcp_render_access_tab() {
 						</p>
 					<?php endforeach; ?>
 					<p class="description">
-						<strong><?php esc_html_e( 'No level lets the agent publish or upload images.', 'wp-mcp-connector-plus' ); ?></strong>
-						<?php esc_html_e( 'Both are possible only during a work session you open (see above). Deleting and changing settings are never possible. Tools the level does not allow are not registered at all, so the agent never sees them, and a work session does not add any. Every write creates a revision.', 'wp-mcp-connector-plus' ); ?>
+						<strong><?php esc_html_e( 'All of this applies only during a work session.', 'wp-mcp-connector-plus' ); ?></strong>
+						<?php esc_html_e( 'In a session the agent may upload images at a writing level, and publish at "Drafts and published pages". Deleting and changing settings are never possible. Tools the level does not allow are not registered at all, so the agent never sees them. Every write creates a revision.', 'wp-mcp-connector-plus' ); ?>
 						<?php if ( defined( 'WPMCP_ACCESS_LEVEL' ) ) : ?>
 							<br><strong><?php esc_html_e( 'Currently fixed by a constant in wp-config.php.', 'wp-mcp-connector-plus' ); ?></strong>
 						<?php endif; ?>

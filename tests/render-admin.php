@@ -462,8 +462,10 @@ $GLOBALS['stub']['passwords']  = 1;
 $GLOBALS['stub']['registered'] = 16;
 
 $html = render_case( 'Stufe: Entwuerfe', function () { $GLOBALS['stub']['level'] = 'draft'; }, 'access' );
-expect_contains( $html, 'No level lets the agent publish or upload images.', 'nennt die harte Grenze' );
-expect_contains( $html, 'only during a work session you open', 'und den einzigen Weg darum herum' );
+expect_contains( $html, 'All of this applies only during a work session.', 'sagt, dass die Einstellungen nur in einer Sitzung gelten' );
+expect_contains( $html, 'What a session allows', 'und heisst entsprechend' );
+expect_contains( $html, 'The agent is locked out.', 'ohne Sitzung: der Agent ist ausgesperrt' );
+expect_contains( $html, 'reading included', 'auch vom Lesen' );
 expect_not_contains( $html, 'Publishing is never possible', 'kein "Publishing is never possible" mehr' );
 expect_contains( $html, 'Synced patterns', 'zeigt die Muster-Einstellung' );
 expect_contains( $html, 'Dynamic data', 'zeigt die Dynamic-Data-Einstellung' );
@@ -478,16 +480,13 @@ expect_contains( $html, 'wpmcp-toggle-all', 'bietet "Alle auswaehlen" bei langer
 expect_contains( $html, 'indeterminate', 'halb ausgewaehlt sieht auch halb aus' );
 expect_contains( $html, 'personal data', 'markiert Post-Types mit Kundendaten' );
 expect_contains( $html, 'unfiltered_html', 'und benennt die Capability dahinter' );
-expect_contains( $html, 'does not add tools', 'sagt, dass eine Sitzung keine Werkzeuge hinzufuegt' );
-expect_not_contains( $html, 'a session cannot give it any', 'auf einer Schreibstufe ohne Lese-Hinweis' );
+expect_contains( $html, 'Opening or closing a session needs no reconnect', 'sagt, dass eine Sitzung kein Neuverbinden braucht' );
 expect_not_contains( preg_replace( '#<style>.*?</style>|<script>.*?</script>#s', '', $html ), 'style="', 'keine Inline-Styles mehr, alles im einen style-Block' );
 expect_contains( $html, 'wpmcp_extra_post_types[]', 'die Post-Type-Haken sind im Formular' );
 
 $GLOBALS['stub']['registered'] = 11;
 $html = render_case( 'Stufe: nur lesen', function () { $GLOBALS['stub']['level'] = 'read'; } );
 expect_contains( $html, '11 of 11', 'zaehlt nur die Lese-Abilities' );
-$html = render_case( 'Stufe: nur lesen, Tab Access', function () {}, 'access' );
-expect_contains( $html, 'Set the level to "Drafts" or "Drafts and published pages" to let the agent write during a session.', 'Hinweis neben den Sitzungs-Knoepfen' );
 
 $GLOBALS['stub']['level']      = 'draft';
 $GLOBALS['stub']['registered'] = 8;
@@ -515,7 +514,7 @@ $GLOBALS['stub']['app_pw_before'] = true;
 echo "\n\033[1mArbeitssitzung\033[0m\n";
 
 $html = render_case( 'keine Sitzung laeuft', function () { $GLOBALS['stub']['session'] = 0; }, 'access' );
-expect_contains( $html, 'Working on the site?', 'bietet den Start an' );
+expect_contains( $html, 'Working on the site? Open a session', 'bietet den Start an' );
 expect_contains( $html, '4 hours', 'mit den moeglichen Fenstern' );
 expect_contains( $html, 'action="https://example.test/wp-admin/admin-post.php"', 'das Formular geht an admin-post.php' );
 expect_contains( $html, 'value="wpmcp_session"', 'mit der eigenen Aktion' );
@@ -606,12 +605,28 @@ check( '1 h 0 min' === wpmcp_session_time_left( 3600 ), 'eine volle Stunde', wpm
 $bar = new WP_Admin_Bar();
 $GLOBALS['stub']['session'] = 0;
 wpmcp_admin_bar_session( $bar );
-check( array() === $bar->nodes, 'ohne Sitzung kein Eintrag' );
+check( 'MCP: locked' === ( $bar->nodes['wpmcp-session']['title'] ?? '' ), 'ohne Sitzung: "MCP: locked"', $bar->nodes['wpmcp-session']['title'] ?? '' );
+$open = $bar->nodes['wpmcp-session-open-4'] ?? array();
+check( 'wpmcp-session' === ( $open['parent'] ?? '' ) && 'Open for 4 hours' === ( $open['title'] ?? '' ), 'mit Unterpunkt "Open for 4 hours"', $open['title'] ?? '' );
+check( false !== strpos( $open['href'] ?? '', 'admin-post.php?action=wpmcp_session&wpmcp_session_start=4&_wpnonce=nonce-wpmcp_work_session' ), 'ueber admin-post mit Nonce', $open['href'] ?? '' );
+
+// The link the admin bar gives really opens the session.
+parse_str( (string) parse_url( $open['href'] ?? '', PHP_URL_QUERY ), $query );
+$GLOBALS['stub']['referer'] = 'https://example.test/eine-seite/';
+$GLOBALS['stub']['calls']   = array();
+$end = run_handler( 'wpmcp_admin_post_session', $query );
+check( array( 'start:4' ) === $GLOBALS['stub']['calls'] && 'redirect:https://example.test/eine-seite/' === $end, 'der Link oeffnet sie und fuehrt zurueck auf die Seite', $end );
+$GLOBALS['stub']['referer'] = false;
+$GLOBALS['stub']['calls']   = array();
+$GLOBALS['stub']['session'] = 0;
+
+$bar = new WP_Admin_Bar();
 
 $GLOBALS['stub']['session'] = time() + 2 * 3600 + 14 * 60 + 10;
 $GLOBALS['stub']['can']     = false;
 wpmcp_admin_bar_session( $bar );
 check( array() === $bar->nodes, 'ohne manage_options kein Eintrag' );
+$bar = new WP_Admin_Bar();
 
 $GLOBALS['stub']['can'] = true;
 wpmcp_admin_bar_session( $bar );

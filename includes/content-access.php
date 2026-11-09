@@ -218,7 +218,8 @@ function wpmcp_post_lock_error( $post ) {
  * Statuses the agent may set.
  *
  * Publishing was never the agent's decision, and it still is not: it
- * becomes possible only while the site owner has a work session open.
+ * becomes possible only while the site owner has a work session open, and
+ * only at the level that allows changing what is live.
  * Opening one is the human deciding that what gets built in that window
  * may go live — once, instead of twenty-two clicks afterwards. Outside a
  * session there is no status here that publishes, at any access level.
@@ -228,7 +229,9 @@ function wpmcp_post_lock_error( $post ) {
 function wpmcp_writable_statuses() {
 	$statuses = array( 'draft', 'pending' );
 
-	if ( wpmcp_work_session_active() ) {
+	// A session at the widest level: at "Drafts" the saved setting says
+	// nothing may go live, and a session does exactly what is saved.
+	if ( wpmcp_work_session_active() && wpmcp_live_edit_enabled() ) {
 		$statuses[] = 'publish';
 	}
 

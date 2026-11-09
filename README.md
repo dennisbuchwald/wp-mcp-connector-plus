@@ -37,7 +37,8 @@ Claude / any MCP client
 | Design system | ignored | `theme.json` palette and lockdown enforced |
 | Before saving | write and pray | five-stage validation with a dry run |
 | If it goes wrong | manual cleanup | WordPress revision, one-click rollback |
-| Publishing | usually allowed | only inside a time-boxed work session the site owner opens — the role itself has no publish capability |
+| Access | always on | locked between work sessions: the agent does nothing, reading included, until the site owner opens a time-boxed one |
+| Publishing | usually allowed | only inside a work session, at the widest level — the role itself has no publish capability |
 
 The agent never writes serialized block markup. It sends a JSON tree;
 serialization happens server-side, in PHP, after validation. That single
@@ -104,8 +105,9 @@ creates a second one. Lose it and you generate a new one; there is
 nothing to recover. Password and header stay behind *Show*; *Copy* works
 without revealing them.
 
-While a work session runs, the admin bar shows "MCP session: 2 h 14 min"
-on every screen, front end included, with *Close session now* under it.
+The admin bar shows the session state on every screen, front end
+included: "MCP: locked" with *Open for 1 hour … 24 hours* under it, or
+"MCP session: 2 h 14 min" with *Close session now*.
 
 The *Activity* tab lists every call, 25 per page, filterable by tool,
 result (saved, dry run, rejected), user and post ID, with times in the
@@ -198,9 +200,9 @@ What happens: the agent reads the catalogue and playbook, looks at a
 reference page or two, duplicates (creating a draft), validates as a dry
 run, writes, and fetches a preview URL to check its own work.
 
-Throughout: drafts only, published pages are read-only unless you switch
-that on, publishing and uploading happen only inside a work session you
-open, and everything lands in the activity log.
+Throughout: nothing works until you open a work session, the session
+allows exactly what the access settings say, and everything lands in the
+activity log.
 
 ## Troubleshooting
 
@@ -274,9 +276,10 @@ answers the agent account with a 403 on purpose.
 Eleven read abilities are always present. The seven write abilities exist
 only above the read-only access level; at that level they are not
 registered, so the agent never sees them. The list depends on the level
-the site owner set and on nothing else: a work session widens what the
-write tools may do (publish, upload, edit published pages), never which
-tools there are, because a connected client keeps the list it was given.
+the site owner set and on nothing else: a work session decides whether
+the tools work, never which tools there are, because a connected client
+keeps the list it was given. Outside a session every tool answers
+`wpmcp_session_closed`.
 After raising the level, reconnect the client; `site-info` says so in
 `capabilities.explains`.
 
@@ -330,7 +333,8 @@ points at, its parent is part of that URL, and taking it back to draft
 removes it from the site. Those belong in the editor, where the redirect
 is yours to set up.
 
-No status publishes outside a work session. Post type is never writable at all.
+No status publishes outside a work session, and inside one only at the
+*Drafts and published pages* level. Post type is never writable at all.
 
 ### Context budget
 
@@ -389,7 +393,8 @@ carry a code an agent can branch on:
 | `wpmcp_rest_scope` | The agent account called a REST route other than the MCP endpoint. |
 | `wpmcp_runs_code` | The element executes its content as PHP and is not writable. |
 | `wpmcp_save_failed` | WordPress did not save; nothing was changed (for `content-create`: the page was removed again; for `elementor-write`: Elementor refused the save or stopped with an error). |
-| `wpmcp_session_required` | `media-upload` outside a work session; only the site owner can open one. |
+| `wpmcp_session_closed` | Any tool while no work session is open: the agent is locked out, reading included. Only the site owner can open one; no reconnect is needed afterwards. |
+| `wpmcp_session_required` | `media-upload` without a work session where `WPMCP_ACCESS_LEVEL` keeps the tools working outside one. |
 | `wpmcp_sourced_attribute` | An attribute the block reads from its markup (block.json `source`: `core/paragraph` content, `core/image` url and alt ...) was sent in `attrs` without `html`; it would have been lost. The message names where it belongs and shows the markup to send. As the `code` of a refusal (`tree`) or of an error (`ops`, also `set_attrs`). |
 | `wpmcp_stale` | `expected_modified` no longer matches: someone else saved in between. |
 | `wpmcp_unfiltered_html_unavailable` | The site's configuration makes the dynamic-data save impossible, or (`elementor-write`) would make Elementor strip markup the page holds. |
@@ -684,8 +689,8 @@ own tags. CSS a change did not touch is left as stored.
 
 Everything else is as for blocks: `expected_modified`, `wpmcp_locked`
 while a person has the page open (Elementor's editor holds the same post
-lock), published pages only at the *Drafts and published pages* level or
-in a work session, the activity log.
+lock), published pages only at the *Drafts and published pages* level, the
+activity log.
 
 Elementor rewrites one thing itself: for an account that cannot manage
 the site, its content sanitizer strips every attribute and image from a
@@ -701,8 +706,7 @@ after a save any setting Elementor stored differently is reported.
   `elementor_library` post type) are out of scope by default, though
   WordPress calls the post type public: they land on every page at once.
   Tick it ("My Templates", `elementor_library`) under *Additional post
-  types* to bring them in; a work session brings them in for its length, like other
-  building-block types.
+  types* to bring them in.
 - Element types Elementor cannot load (an addon switched off) block the
   save, because Elementor's save would silently drop them. A widget
   switched off under *Elementor > Element Manager* (option
@@ -735,38 +739,40 @@ because editing one changes every page that embeds it at once and a
 pattern has no draft state. When one is written, the dry run reports how
 many pieces of content are affected.
 
-**A work session** opens everything for a set window — one, four or eight
-hours — and closes itself. While it runs, published pages are editable,
-synced patterns are writable and dynamic data is allowed; when it ends,
-the saved settings are what the site falls back to, and the agent's
-capabilities with them, in the same second: they are worked out from the
-timestamp on every check, never stored.
+**A work session is the only time the agent may do anything.** Outside
+one, every tool refuses with `wpmcp_session_closed`, reading included,
+and the agent's capabilities drop to the read set, so WordPress refuses
+every edit a second time. A leaked application password, or an agent
+misled by text on a page it read, gets nothing while nobody is working.
 
-It exists because the wide settings are the ones people switch on for an
-afternoon and never switch off, which leaves a site permanently on the
-widest setting — exactly what having settings was meant to prevent. The
-closing is a timestamp, not something anyone has to remember.
+A session is opened for one, four, eight or 24 hours, under *Tools → MCP
+Connector* or in one click from the admin bar, and closes itself. While
+it runs, the agent may do **exactly what the settings say**: the level,
+the additional post types, synced patterns, dynamic data. Nothing more is
+opened; the settings section is called *What a session allows*. When it
+ends, the agent is locked out again in the same second: everything is
+worked out from the timestamp on every check, never stored.
 
-A session also brings the site's own building blocks into scope —
-theme elements (`gp_elements`), templates, template parts and navigation
-menus — so an hour of work does not begin with ticking boxes. It is an
-allowlist: any other non-public post type, and above all the ones holding
-other people's data (orders, subscriptions, form entries, bookings), is
-private for a reason the connector cannot see. No length of window turns
-reading a customer's address into a side effect of editing a page, so
-those stay a tick somebody makes deliberately. A tick already made
-survives the window either way, and a kit can name further building-block
-types with the `wpmcp_session_post_types` filter.
+Opening or closing a session needs no reconnect: the tools stay listed
+and simply work or refuse. Only changing the level changes which tools
+exist.
 
-**Publishing and uploading images happen only inside a session.** Opening
-one is the human deciding that what gets built in it may go live — once,
-instead of clicking publish twenty-two times afterwards. Outside a session
-no status publishes at any access level, and the upload tool refuses with
-`wpmcp_session_required` (it stays in the tool list, which never changes
-with the session). Inside one, the capability is granted for a single save or upload
-and never lands on the role. A page created with `status: publish` goes
-live only after its content is written; rejected content keeps it a draft.
-A live page is still never taken back to draft.
+Until 0.20 the settings applied around the clock and a session only
+widened them. "Session closed" then read like "locked", while the agent
+could still change live pages.
+
+**Publishing and uploading images** need a session as well: uploads at a
+writing level, publishing only at *Drafts and published pages*. The
+capability is granted for a single save or upload and never lands on the
+role. A page created with `status: publish` goes live only after its
+content is written; rejected content keeps it a draft. A live page is
+still never taken back to draft.
+
+**Always in:** a site that wants the agent working without sessions fixes
+the level with `WPMCP_ACCESS_LEVEL` in `wp-config.php` (see below). That
+is a deliberate decision no admin click undoes; publishing and uploads
+still need a session there, and `media-upload` answers
+`wpmcp_session_required` outside one.
 
 Uploads are judged by their bytes, not their name: JPEG, PNG and WebP
 only, SVG refused because it can carry script, anything with a PHP
@@ -808,10 +814,11 @@ attempting it.
 
 Regardless of level:
 
+- **Nothing between sessions.** Every tool refuses while no work session
+  is open, unless `WPMCP_ACCESS_LEVEL` is set in `wp-config.php`.
 - **The agent cannot publish on its own.** No level grants `publish_*` to
   the role. Publishing is possible only inside a work session the site
-  owner opens, for one save at a time; outside one, new pages and
-  duplicates stay drafts until a human publishes them.
+  owner opens, at the widest level, for one save at a time.
 - **No deleting and no settings access** at any level, and no uploads
   outside a work session.
 - **Dry run is the default.** Writing requires `dry_run: false`.
@@ -863,8 +870,8 @@ only reading; what a level or a work session adds is worked out on every
 capability check, so a session that ran out or a level switched back
 leaves nothing behind on the role.
 
-To fix the level from code instead of the database, for instance on a
-production site that should never move past read-only:
+To fix the level from code instead of the database. This also keeps the
+agent in without a work session, so use it only where that is wanted:
 
 ```php
 define( 'WPMCP_ACCESS_LEVEL', 'read' );   // read | draft | full
@@ -1199,7 +1206,7 @@ Each suite exists because of a specific failure:
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed and why.
 
-**v0.20.2.** In daily use on customer sites, reading and writing. Whole
+**v0.21.0.** In daily use on customer sites, reading and writing. Whole
 pages have been built through it — created, filled, given their SEO fields
 and put in the right place in the tree — and long legal texts have been
 corrected across eighteen pages at once.

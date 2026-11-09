@@ -12,9 +12,11 @@
  * are worked out on every check rather than stored on the role, so a
  * setting or a session that ended cannot leave anything behind.
  *
- * One line is not configurable: no level lets the agent publish or upload.
- * Both need a work session, which only a human opens and which closes
- * itself; outside one, publishing stays with a human.
+ * Since 0.21 the settings describe what a work session allows, and
+ * nothing more: outside a session the agent is locked out completely,
+ * reading included (see wpmcp_agent_unlocked). Only a human opens a
+ * session, and it closes itself. Publishing additionally needs the widest
+ * level, uploads a writing one; neither is possible outside a session.
  *
  * @package wp-mcp-connector-plus
  */
@@ -51,7 +53,10 @@ function wpmcp_access_levels() {
 }
 
 /**
- * The access level in force right now, a work session included.
+ * The access level the agent works at while it is unlocked.
+ *
+ * A session no longer lifts it: what is saved is what a session allows.
+ * Whether the agent may act at all is wpmcp_agent_unlocked().
  *
  * This is what the capabilities follow. The tool list does not: it
  * follows wpmcp_configured_access_level(), see wpmcp_ability_names().
@@ -63,17 +68,11 @@ function wpmcp_access_level() {
 		return WPMCP_ACCESS_LEVEL;
 	}
 
-	// A work session opens everything for a fixed window. The constant
-	// above still wins: a site that fixed the level in wp-config meant it.
-	if ( wpmcp_work_session_active() ) {
-		return 'full';
-	}
-
 	return wpmcp_configured_access_level();
 }
 
 /**
- * The access level the site owner set, without a work session lifting it.
+ * The access level the site owner set.
  *
  * @return string
  */
@@ -130,10 +129,6 @@ function wpmcp_pattern_access() {
 		return 'read';
 	}
 
-	if ( ! defined( 'WPMCP_PATTERN_ACCESS' ) && wpmcp_work_session_active() ) {
-		return 'write';
-	}
-
 	// Patterns can never be more open than the site as a whole.
 	if ( 'write' === $value && ! wpmcp_can_write() ) {
 		return 'read';
@@ -165,13 +160,6 @@ function wpmcp_extra_post_types() {
 
 	// A post type can be deactivated with its plugin between two requests.
 	$ticked = array_values( array_filter( array_map( 'strval', $stored ), 'post_type_exists' ) );
-
-	// A session reaches the site's own building blocks without thirty ticks.
-	// What was ticked by hand stays either way — including anything holding
-	// personal data, which a session never adds on its own.
-	if ( wpmcp_work_session_active() ) {
-		return array_values( array_unique( array_merge( $ticked, wpmcp_session_post_types() ) ) );
-	}
 
 	return $ticked;
 }
@@ -227,68 +215,6 @@ function wpmcp_never_offered_post_types() {
 		'user_request',
 		'wp_block',
 	);
-}
-
-/**
- * What a work session adds to the scope on its own.
- *
- * The site's own building blocks: theme elements (headers, footers,
- * hooks), templates, template parts and navigation menus, so that an hour
- * of work does not begin with ticking boxes. Public post types are in
- * scope anyway and listed for completeness.
- *
- * An allowlist, not "everything minus a few". A non-public post type is
- * private for a reason the connector cannot see, and guessing it from the
- * name only works for the names someone thought of: orders, subscriptions
- * and form entries are somebody else's name and address, and so is
- * whatever the next plugin stores under a name nobody has heard of. Those
- * stay a tick somebody makes deliberately, and a tick already made still
- * counts: it was a decision.
- *
- * Computed without wpmcp_allowed_post_types(), which would call back into
- * the function this feeds.
- *
- * @return string[]
- */
-function wpmcp_session_post_types() {
-	$never = wpmcp_never_offered_post_types();
-	$known = wpmcp_session_building_block_types();
-	$types = array();
-
-	foreach ( get_post_types( array(), 'objects' ) as $type ) {
-		if ( in_array( $type->name, $never, true ) ) {
-			continue;
-		}
-		if ( wpmcp_post_type_holds_personal_data( $type->name ) ) {
-			continue;
-		}
-		if ( empty( $type->public ) && ! in_array( $type->name, $known, true ) ) {
-			continue;
-		}
-		$types[] = $type->name;
-	}
-
-	return $types;
-}
-
-/**
- * Non-public post types a work session opens on its own.
- *
- * @return string[]
- */
-function wpmcp_session_building_block_types() {
-	$types = array( 'gp_elements', 'wp_template', 'wp_template_part', 'wp_navigation' );
-
-	/**
-	 * Non-public post types a work session brings into scope by itself.
-	 *
-	 * For a kit's own building blocks, the kind of post type where a
-	 * change lands on many pages at once and holds nobody's personal data.
-	 * Post types matching a personal-data pattern stay out regardless.
-	 *
-	 * @param string[] $types Post type slugs.
-	 */
-	return array_values( array_filter( (array) apply_filters( 'wpmcp_session_post_types', $types ), 'is_string' ) );
 }
 
 /**
@@ -354,29 +280,21 @@ function wpmcp_dynamic_data_allowed() {
 		return false;
 	}
 
-	if ( wpmcp_work_session_active() ) {
-		return true;
-	}
-
 	return 'allowed' === get_option( 'wpmcp_dynamic_data', 'blocked' );
 }
 
 /**
- * A work session: everything open, and it closes itself.
+ * A work session: the only time the agent may do anything.
  *
- * The settings exist because the wide ones are dangerous. What actually
- * happens is that someone opens them for an afternoon of work and never
- * closes them again — so the site sits on the widest setting permanently,
- * which is exactly what the settings were meant to prevent.
+ * Until 0.20 the settings were in force around the clock and a session
+ * only widened them. That made "the session is closed" read like "the
+ * agent is locked out" while it could still change live pages, and it
+ * meant a leaked application password, or an agent misled by text on a
+ * page it read, could write at three in the morning.
  *
- * A session inverts that. It opens the same doors, and the closing is not
- * a thing anyone has to remember: it is a timestamp. Nothing here can be
- * left on by accident, only by choosing a longer window.
- *
- * What it does not touch: post types beyond the site's own building
- * blocks, because which content is in scope is not a risk window but a
- * decision about the site, and on a shop that list contains other people's
- * orders.
+ * Now the settings say what a session allows, and outside one the agent
+ * is refused on every tool, reading included. The closing is not a thing
+ * anyone has to remember: it is a timestamp.
  *
  * @return int Unix timestamp the session ends at, 0 when none is running.
  */
@@ -396,6 +314,36 @@ function wpmcp_work_session_active() {
 }
 
 /**
+ * May the agent act at all right now?
+ *
+ * During a work session, or permanently where wp-config.php fixes the
+ * level with WPMCP_ACCESS_LEVEL: whoever writes that constant has decided
+ * the agent stays in, and has done it somewhere no admin click undoes.
+ * Publishing and uploads still need a real session even then.
+ *
+ * @return bool
+ */
+function wpmcp_agent_unlocked() {
+	if ( defined( 'WPMCP_ACCESS_LEVEL' ) && array_key_exists( WPMCP_ACCESS_LEVEL, wpmcp_access_levels() ) ) {
+		return true;
+	}
+
+	return wpmcp_work_session_active();
+}
+
+/**
+ * The refusal every tool gives while the agent is locked out.
+ *
+ * @return \WP_Error
+ */
+function wpmcp_locked_error() {
+	return new \WP_Error(
+		'wpmcp_session_closed',
+		'No work session is open on this site, so the connector does nothing right now, reading included. Only the site owner can open one, under Tools > MCP Connector or from the admin bar. Tell them, and call the tool again once they have: the tool list stays the same, so no reconnect is needed.'
+	);
+}
+
+/**
  * How much of it is left, for a human.
  *
  * @return string
@@ -412,16 +360,19 @@ function wpmcp_work_session_remaining() {
 /**
  * Windows a session can be opened for.
  *
- * Deliberately short. An open-ended option would be the permanent setting
- * again, wearing a different label.
+ * Deliberately bounded. A day covers work that runs overnight; an
+ * open-ended option would be the permanent setting again, wearing a
+ * different label. A site that really wants the agent in permanently says
+ * so in wp-config.php with WPMCP_ACCESS_LEVEL.
  *
  * @return array<int, string> Hours => label.
  */
 function wpmcp_work_session_lengths() {
 	return array(
-		1 => __( '1 hour', 'wp-mcp-connector-plus' ),
-		4 => __( '4 hours', 'wp-mcp-connector-plus' ),
-		8 => __( '8 hours', 'wp-mcp-connector-plus' ),
+		1  => __( '1 hour', 'wp-mcp-connector-plus' ),
+		4  => __( '4 hours', 'wp-mcp-connector-plus' ),
+		8  => __( '8 hours', 'wp-mcp-connector-plus' ),
+		24 => __( '24 hours', 'wp-mcp-connector-plus' ),
 	);
 }
 
@@ -449,7 +400,7 @@ function wpmcp_start_work_session( $hours ) {
 		'wpmcp/work-session',
 		array(
 			'summary' => sprintf(
-				'Work session opened for %d hour(s), everything wide until %s UTC.',
+				'Work session opened for %d hour(s), the agent may work until %s UTC.',
 				$hours,
 				gmdate( 'Y-m-d H:i', $until )
 			),
@@ -489,7 +440,7 @@ function wpmcp_close_expired_work_session() {
 	delete_option( 'wpmcp_work_session_until' );
 	wpmcp_sync_role_capabilities();
 
-	wpmcp_log( 'wpmcp/work-session', array( 'summary' => 'Work session expired; everything back to the saved settings.' ) );
+	wpmcp_log( 'wpmcp/work-session', array( 'summary' => 'Work session expired; the agent is locked out again.' ) );
 }
 
 /**
@@ -560,7 +511,8 @@ function wpmcp_level_dependent_capabilities() {
  * Give the agent the capabilities of the level in force right now.
  *
  * Runs on every capability check for a user holding the agent role. The
- * level is read fresh, including whether a session is open, so nothing
+ * level is read fresh, including whether a session is open (outside one
+ * the agent holds the read set only), so nothing
  * has to be written back when either changes.
  *
  * For an account holding only the agent role, the level decides those
@@ -589,7 +541,11 @@ function wpmcp_agent_capabilities( $allcaps, $caps, $args, $user ) {
 		}
 	}
 
-	foreach ( wpmcp_level_capabilities( wpmcp_access_level() ) as $cap => $grant ) {
+	// Locked out: the read set only, so WordPress refuses every edit a
+	// second time, independently of the tools refusing first.
+	$level = wpmcp_agent_unlocked() ? wpmcp_access_level() : 'read';
+
+	foreach ( wpmcp_level_capabilities( $level ) as $cap => $grant ) {
 		$allcaps[ $cap ] = $grant;
 	}
 
@@ -628,11 +584,10 @@ function wpmcp_write_ability_names() {
  * connect, and the server announces no list changes; a tool that appears
  * when a work session opens is invisible to an agent already connected,
  * and one that disappears when the session ends leaves the agent calling
- * a name that no longer exists. So a session widens what the tools may do
- * (publish, upload, published pages), never which tools there are. A tool
- * that needs a session, media-upload, is always there at a write level
- * and refuses outside one with wpmcp_session_required. On a read-only site
- * a session adds no tools at all: that is a level change, not a window.
+ * a name that no longer exists. So a session
+ * unlocks the tools, it never changes which tools there are: outside one
+ * every tool is listed and refuses with wpmcp_session_closed. Changing the
+ * level below is a different matter and needs a reconnect.
  *
  * @return string[]
  */

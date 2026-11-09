@@ -14,145 +14,163 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: includes/abilities.php:128
+#: includes/abilities.php:176
 msgid "Site info"
 msgstr "Website-Info"
 
-#: includes/abilities.php:141
+#: includes/abilities.php:192
 msgid "Block catalog"
 msgstr "Block-Katalog"
 
-#: includes/abilities.php:172
+#: includes/abilities.php:223
 msgid "Block details"
 msgstr "Block-Details"
 
-#: includes/abilities.php:209
+#: includes/abilities.php:260
 msgid "List content"
 msgstr "Inhalte auflisten"
 
-#: includes/abilities.php:249
+#: includes/abilities.php:300
 msgid "Read page as block tree"
 msgstr "Seite als Blockbaum lesen"
 
-#: includes/abilities.php:310
+#: includes/abilities.php:361
 msgid "Write block tree"
 msgstr "Blockbaum schreiben"
 
-#: includes/abilities.php:368
+#: includes/abilities.php:419
 msgid "Duplicate page"
 msgstr "Seite duplizieren"
 
-#: includes/abilities.php:393
+#: includes/abilities.php:453
 msgid "Preview"
 msgstr "Vorschau"
 
-#: includes/abilities.php:425
+#: includes/abilities.php:485
 msgid "Revisions"
 msgstr "Revisionen"
 
-#: includes/abilities.php:452
+#: includes/abilities.php:512
 msgid "Restore revision"
 msgstr "Revision wiederherstellen"
 
-#: includes/abilities.php:483
+#: includes/abilities.php:543
 msgid "Search content"
 msgstr "Inhalte durchsuchen"
 
-#: includes/abilities.php:535
+#: includes/abilities.php:595
 msgid "Fetch delivered page"
 msgstr "Ausgelieferte Seite abrufen"
 
-#: includes/abilities.php:578
+#: includes/abilities.php:638
 msgid "Create page"
 msgstr "Seite anlegen"
 
-#: includes/abilities.php:629
+#: includes/abilities.php:689
 msgid "Browse media library"
 msgstr "Mediathek durchsuchen"
 
-#: includes/abilities.php:665
+#: includes/abilities.php:725
 msgid "Read media item"
 msgstr "Mediendatei lesen"
 
-#: includes/abilities.php:687
+#: includes/abilities.php:747
 msgid "Label media item"
 msgstr "Mediendatei beschriften"
 
-#: includes/abilities.php:721
+#: includes/abilities.php:781
 msgid "Write several pages"
 msgstr "Mehrere Seiten schreiben"
 
-#: includes/abilities.php:745
+#: includes/abilities.php:805
 msgid "Upload image"
 msgstr "Bild hochladen"
 
-#: includes/abilities.php:786
+#: includes/abilities.php:846
 msgid "Read Elementor page"
 msgstr "Elementor-Seite lesen"
 
-#: includes/abilities.php:813
+#: includes/abilities.php:873
 msgid "Write Elementor page"
 msgstr "Elementor-Seite schreiben"
 
-#: includes/access.php:38
+#: includes/access.php:41
 msgid "Read only"
 msgstr "Nur lesen"
 
-#: includes/access.php:39
+#: includes/access.php:42
 msgid "The agent can look at the site and explain it. No write tools exist at all. Note: published content only — WordPress requires an editing capability to read drafts, so drafts stay invisible at this level."
 msgstr "Der Agent kann sich die Website ansehen und erklären. Schreibwerkzeuge gibt es gar nicht. Hinweis: nur veröffentlichte Inhalte. WordPress verlangt zum Lesen von Entwürfen ein Bearbeitungsrecht, Entwürfe bleiben auf dieser Stufe also unsichtbar."
 
-#: includes/access.php:42
+#: includes/access.php:45
 msgid "Drafts"
 msgstr "Entwürfe"
 
-#: includes/access.php:43
+#: includes/access.php:46
 msgid "The agent can create new pages, duplicate existing ones and edit drafts. Published pages are read-only to it."
 msgstr "Der Agent kann neue Seiten anlegen, bestehende duplizieren und Entwürfe bearbeiten. Veröffentlichte Seiten kann er nur lesen."
 
-#: includes/access.php:46
+#: includes/access.php:49
 msgid "Drafts and published pages"
 msgstr "Entwürfe und veröffentlichte Seiten"
 
-#: includes/access.php:47
+#: includes/access.php:50
 msgid "As above, and the agent may change published pages directly. Every change still creates a revision."
 msgstr "Wie oben, und der Agent darf veröffentlichte Seiten direkt ändern. Jede Änderung legt weiterhin eine Revision an."
 
-#: includes/access.php:421
+#: includes/access.php:372
 msgid "1 hour"
 msgstr "1 Stunde"
 
-#: includes/access.php:422
+#: includes/access.php:373
 msgid "4 hours"
 msgstr "4 Stunden"
 
-#: includes/access.php:423
+#: includes/access.php:374
 msgid "8 hours"
 msgstr "8 Stunden"
 
+#: includes/access.php:375
+msgid "24 hours"
+msgstr "24 Stunden"
+
 #. translators: 1: hours, 2: minutes
-#: includes/admin-bar.php:34
+#: includes/admin-bar.php:33
 #, php-format
 msgid "%1$d h %2$d min"
 msgstr "%1$d Std. %2$d Min."
 
 #. translators: %d: minutes
-#: includes/admin-bar.php:37
+#: includes/admin-bar.php:36
 #, php-format
 msgid "%d min"
 msgstr "%d Min."
 
+#: includes/admin-bar.php:79
+msgid "MCP: locked"
+msgstr "MCP: gesperrt"
+
+#: includes/admin-bar.php:82
+msgid "The MCP agent is locked out. Open a work session to let it work."
+msgstr "Der MCP-Agent ist ausgesperrt. Öffne eine Arbeitssitzung, damit er arbeiten kann."
+
+#. translators: %s: session length, e.g. "4 hours"
+#: includes/admin-bar.php:93
+#, php-format
+msgid "Open for %s"
+msgstr "Öffnen für %s"
+
 #. translators: %s: time left, e.g. "2 h 14 min"
-#: includes/admin-bar.php:67
+#: includes/admin-bar.php:105
 #, php-format
 msgid "MCP session: %s"
 msgstr "MCP-Sitzung: %s"
 
-#: includes/admin-bar.php:70
-msgid "An MCP work session is running: the agent may change published pages, publish and upload images until it ends."
-msgstr "Eine MCP-Arbeitssitzung läuft: Bis zu ihrem Ende darf der Agent veröffentlichte Seiten ändern, veröffentlichen und Bilder hochladen."
+#: includes/admin-bar.php:108
+msgid "An MCP work session is running: the agent may do what the access settings allow until it ends."
+msgstr "Eine MCP-Arbeitssitzung läuft: Bis sie endet, darf der Agent, was die Zugriffseinstellungen erlauben."
 
-#: includes/admin-bar.php:79
+#: includes/admin-bar.php:117
 msgid "Close session now"
 msgstr "Sitzung jetzt beenden"
 
@@ -181,8 +199,8 @@ msgid "Sorry, you are not allowed to do that."
 msgstr "Dazu fehlt die Berechtigung."
 
 #: includes/admin.php:272
-msgid "The work session is closed. Everything is back to the saved settings."
-msgstr "Die Arbeitssitzung ist beendet. Es gelten wieder die gespeicherten Einstellungen."
+msgid "The work session is closed. The agent is locked out again."
+msgstr "Die Arbeitssitzung ist beendet. Der Agent ist wieder ausgesperrt."
 
 #. translators: %s: remaining time, e.g. "4 hours".
 #: includes/admin.php:280
@@ -341,164 +359,166 @@ msgstr "Eine Arbeitssitzung läuft."
 #. translators: %s: remaining time, e.g. "3 hours".
 #: includes/admin.php:639
 #, php-format
-msgid "Everything is open for another %s: published pages, synced patterns, dynamic data, theme building blocks and templates, and the agent may publish and upload images. It closes itself, you do not have to remember it."
-msgstr "Noch %s ist alles offen: veröffentlichte Seiten, synchronisierte Muster, dynamische Daten, Theme-Bausteine und Templates, und der Agent darf veröffentlichen und Bilder hochladen. Die Sitzung endet von selbst, daran muss niemand denken."
+msgid "For another %s the agent may do exactly what the settings below allow. Then it is locked out again on its own, you do not have to remember it."
+msgstr "Noch %s darf der Agent genau das, was die Einstellungen unten erlauben. Danach ist er von selbst wieder ausgesperrt, du musst nicht daran denken."
 
 #: includes/admin.php:646
-msgid "Working on the site?"
-msgstr "Arbeit an der Website?"
+msgid "The agent is always in on this site."
+msgstr "Der Agent hat auf dieser Website dauerhaft Zugang."
 
 #: includes/admin.php:647
-msgid "Open everything for a set time instead of leaving a wide setting on. A session lifts the access level to published pages, makes synced patterns editable, allows dynamic data and brings theme building blocks, templates and navigation menus into scope. Other non-public post types, customer data above all, stay a tick somebody makes on purpose. It is also the only time the agent may publish and upload images: opening a session is deciding that what gets built in it may go live. It closes itself when the time is up; the settings below are what the site falls back to."
-msgstr "Alles für eine feste Zeit öffnen, statt eine weite Einstellung stehen zu lassen. Eine Sitzung hebt die Zugriffsstufe auf veröffentlichte Seiten, macht synchronisierte Muster bearbeitbar, erlaubt dynamische Daten und nimmt Theme-Bausteine, Templates und Navigationsmenüs dazu. Andere nicht-öffentliche Post-Types, allen voran Kundendaten, bleiben ein Haken, den jemand bewusst setzt. Nur in einer Sitzung darf der Agent auch veröffentlichen und Bilder hochladen: Wer eine Sitzung öffnet, entscheidet, dass das darin Gebaute live gehen darf. Sie endet von selbst, wenn die Zeit um ist; danach gelten wieder die Einstellungen unten."
+msgid "WPMCP_ACCESS_LEVEL in wp-config.php fixes the level, so the settings below apply around the clock. Publishing and uploading images still need a work session."
+msgstr "WPMCP_ACCESS_LEVEL in der wp-config.php legt die Stufe fest, die Einstellungen unten gelten also rund um die Uhr. Veröffentlichen und Bilder hochladen brauchen trotzdem eine Arbeitssitzung."
+
+#: includes/admin.php:651
+msgid "The agent is locked out."
+msgstr "Der Agent ist ausgesperrt."
 
 #: includes/admin.php:652
-msgid "A session widens what the agent may do with the tools it already has. It does not add tools: the tool list follows the level below, because MCP clients read it once when they connect and never ask again."
-msgstr "Eine Sitzung erweitert, was der Agent mit seinen vorhandenen Werkzeugen darf. Sie fügt keine Werkzeuge hinzu: Die Werkzeugliste folgt der Stufe unten, weil MCP-Clients sie beim Verbinden einmal lesen und danach nie wieder fragen."
+msgid "Outside a work session every tool refuses, reading included, so a leaked application password is worthless while nobody is working. Working on the site? Open a session: for that time the agent may do exactly what the settings below allow. It closes itself when the time is up."
+msgstr "Außerhalb einer Arbeitssitzung lehnt jedes Werkzeug ab, auch das Lesen. Ein abgeflossenes Anwendungspasswort ist also wertlos, solange niemand arbeitet. Arbeit an der Website? Öffne eine Sitzung: Für diese Zeit darf der Agent genau das, was die Einstellungen unten erlauben. Sie endet von selbst, wenn die Zeit um ist."
 
-#: includes/admin.php:659
+#: includes/admin.php:657
+msgid "Opening or closing a session needs no reconnect: the agent keeps its tools, they simply work or refuse. Only changing the level below changes which tools exist, and a connected client sees that after it reconnects."
+msgstr "Eine Sitzung öffnen oder schließen braucht kein Neuverbinden: Der Agent behält seine Werkzeuge, sie funktionieren oder lehnen ab. Nur eine geänderte Stufe unten ändert, welche Werkzeuge es gibt, und ein verbundener Client sieht das erst nach dem Neuverbinden."
+
+#: includes/admin.php:664
 msgid "Close now"
 msgstr "Jetzt beenden"
 
-#. translators: 1: name of the drafts level, 2: name of the widest level
-#: includes/admin.php:671
-#, php-format
-msgid "The level is \"Read only\", so the agent has no write tools and a session cannot give it any. Set the level to \"%1$s\" or \"%2$s\" to let the agent write during a session."
-msgstr "Die Stufe ist „Nur lesen“, der Agent hat also keine Schreibwerkzeuge, und eine Sitzung kann ihm keine geben. Damit der Agent in einer Sitzung schreiben kann, die Stufe auf „%1$s“ oder „%2$s“ stellen."
+#: includes/admin.php:673
+msgid "What a session allows"
+msgstr "Was eine Sitzung erlaubt"
 
-#: includes/admin.php:681
-msgid "Settings"
-msgstr "Einstellungen"
-
-#: includes/admin.php:686
+#: includes/admin.php:678
 msgid "What the agent may do"
 msgstr "Was der Agent darf"
 
-#: includes/admin.php:702
-msgid "No level lets the agent publish or upload images."
-msgstr "Auf keiner Stufe darf der Agent veröffentlichen oder Bilder hochladen."
+#: includes/admin.php:694
+msgid "All of this applies only during a work session."
+msgstr "All das gilt nur während einer Arbeitssitzung."
 
-#: includes/admin.php:703
-msgid "Both are possible only during a work session you open (see above). Deleting and changing settings are never possible. Tools the level does not allow are not registered at all, so the agent never sees them, and a work session does not add any. Every write creates a revision."
-msgstr "Beides geht nur in einer Arbeitssitzung, die du öffnest (siehe oben). Löschen und Einstellungen ändern geht nie. Werkzeuge, die die Stufe nicht erlaubt, werden gar nicht registriert, der Agent sieht sie also nie, und eine Arbeitssitzung fügt keine hinzu. Jeder Schreibvorgang legt eine Revision an."
+#: includes/admin.php:695
+msgid "In a session the agent may upload images at a writing level, and publish at \"Drafts and published pages\". Deleting and changing settings are never possible. Tools the level does not allow are not registered at all, so the agent never sees them. Every write creates a revision."
+msgstr "In einer Sitzung darf der Agent auf einer Schreibstufe Bilder hochladen und auf „Entwürfe und veröffentlichte Seiten“ veröffentlichen. Löschen und Einstellungen ändern geht nie. Werkzeuge, die die Stufe nicht erlaubt, werden gar nicht registriert, der Agent sieht sie also nie. Jeder Schreibvorgang legt eine Revision an."
 
-#: includes/admin.php:705
+#: includes/admin.php:697
 msgid "Currently fixed by a constant in wp-config.php."
 msgstr "Derzeit per Konstante in der wp-config.php festgelegt."
 
-#: includes/admin.php:711
+#: includes/admin.php:703
 msgid "Additional post types"
 msgstr "Weitere Post-Types"
 
-#: includes/admin.php:718
+#: includes/admin.php:710
 msgid "This site has no other post types to add."
 msgstr "Diese Website hat keine weiteren Post-Types."
 
-#: includes/admin.php:725
+#: includes/admin.php:717
 msgid "Select all"
 msgstr "Alle auswählen"
 
-#: includes/admin.php:740
+#: includes/admin.php:732
 msgid "This post type usually holds other people's data."
 msgstr "Dieser Post-Type enthält meist Daten anderer Personen."
 
-#: includes/admin.php:741
+#: includes/admin.php:733
 msgid "personal data"
 msgstr "personenbezogene Daten"
 
-#: includes/admin.php:750
+#: includes/admin.php:742
 msgid "Public post types and pages are already in scope. Everything else is listed here — a theme's headers, footers, hooks and content templates among them. Adding one is a real decision: those apply to every page at once, the way a synced pattern does, so a change there is not confined to the page being edited. In code, the wpmcp_allowed_post_types filter does the same thing."
 msgstr "Öffentliche Post-Types und Seiten sind schon dabei. Alles andere steht hier, darunter Header, Footer, Hooks und Inhaltsvorlagen eines Themes. Einen davon hinzuzufügen ist eine echte Entscheidung: Sie wirken wie ein synchronisiertes Muster auf allen Seiten zugleich, eine Änderung dort bleibt also nicht auf die bearbeitete Seite beschränkt. Im Code macht der Filter wpmcp_allowed_post_types dasselbe."
 
-#: includes/admin.php:752
+#: includes/admin.php:744
 msgid "The ones marked \"personal data\" are a different question."
 msgstr "Die mit „personenbezogene Daten“ markierten sind eine andere Frage."
 
-#: includes/admin.php:753
+#: includes/admin.php:745
 msgid "Orders, subscriptions and form entries hold your customers' names and addresses. Ticking one lets the agent read them. That is rarely what you want from a tool for editing pages, and on a shop it is a decision your privacy policy has to cover."
 msgstr "Bestellungen, Abonnements und Formulareinträge enthalten Namen und Adressen deiner Kunden. Ein Haken dort lässt den Agenten sie lesen. Das will man von einem Werkzeug zum Bearbeiten von Seiten selten, und in einem Shop ist es eine Entscheidung, die die Datenschutzerklärung abdecken muss."
 
-#: includes/admin.php:758
+#: includes/admin.php:750
 msgid "Dynamic data"
 msgstr "Dynamische Daten"
 
-#: includes/admin.php:763
+#: includes/admin.php:755
 msgid "Blocked — pages containing dynamic data stay read-only"
 msgstr "Gesperrt: Seiten mit dynamischen Daten bleiben schreibgeschützt"
 
-#: includes/admin.php:764
+#: includes/admin.php:756
 msgid "Allowed — the agent may save them too"
 msgstr "Erlaubt: Der Agent darf auch sie speichern"
 
-#: includes/admin.php:781
+#: includes/admin.php:773
 msgid "This setting cannot take effect on this site."
 msgstr "Diese Einstellung kann auf dieser Website nicht wirken."
 
-#: includes/admin.php:786
+#: includes/admin.php:778
 msgid "Some block libraries refuse to save a page holding dynamic data unless the account has unfiltered_html — the capability that permits storing arbitrary HTML and JavaScript. That would be the widest permission in a role that deliberately cannot publish, delete, upload or change settings, so it is never given to the role. When this is allowed, it is granted for the length of one save and taken away again, and a write that newly introduces a script tag, an inline event handler or a javascript: URL is still refused. Every such save is marked in the activity log."
 msgstr "Manche Block-Bibliotheken speichern eine Seite mit dynamischen Daten nur, wenn das Konto unfiltered_html hat, also das Recht, beliebiges HTML und JavaScript zu speichern. Das wäre das weiteste Recht in einer Rolle, die bewusst nicht veröffentlichen, löschen, hochladen oder Einstellungen ändern darf, deshalb bekommt die Rolle es nie. Ist es hier erlaubt, gilt es für die Dauer eines Speicherns und wird danach wieder entzogen; ein Schreibvorgang, der neu ein script-Tag, einen Inline-Event-Handler oder eine javascript:-URL einführt, wird weiterhin abgelehnt. Jedes solche Speichern ist im Protokoll markiert."
 
-#: includes/admin.php:791
+#: includes/admin.php:783
 msgid "Synced patterns"
 msgstr "Synchronisierte Muster"
 
-#: includes/admin.php:796
+#: includes/admin.php:788
 msgid "Hidden — the agent cannot see what is inside them"
 msgstr "Verborgen: Der Agent sieht nicht, was darin steckt"
 
-#: includes/admin.php:797
+#: includes/admin.php:789
 msgid "Readable — the agent can look inside but not change them"
 msgstr "Lesbar: Der Agent kann hineinsehen, aber nichts ändern"
 
-#: includes/admin.php:798
+#: includes/admin.php:790
 msgid "Editable — the agent may change them"
 msgstr "Bearbeitbar: Der Agent darf sie ändern"
 
-#: includes/admin.php:813
+#: includes/admin.php:805
 msgid "A synced pattern appears on every page that embeds it, so changing one changes all of them at once — and a pattern has no draft state. The dry run says how many pieces of content are affected before anything is saved."
 msgstr "Ein synchronisiertes Muster erscheint auf jeder Seite, die es einbindet; wer eines ändert, ändert sie alle zugleich, und ein Muster hat keinen Entwurfsstatus. Der Probelauf sagt vor dem Speichern, wie viele Inhalte betroffen sind."
 
-#: includes/admin.php:818
+#: includes/admin.php:810
 msgid "Keep the activity log"
 msgstr "Protokoll aufbewahren"
 
-#: includes/admin.php:823
+#: includes/admin.php:815
 msgid "days"
 msgstr "Tage"
 
-#: includes/admin.php:825
+#: includes/admin.php:817
 msgid "Older entries are deleted once a day. 0 keeps them forever. Every read, dry run and refusal is an entry, so on a site the agent works on daily the log grows by thousands of rows a month."
 msgstr "Ältere Einträge werden einmal täglich gelöscht. 0 behält sie für immer. Jeder Lesezugriff, jeder Probelauf und jede Ablehnung ist ein Eintrag; auf einer Website, an der der Agent täglich arbeitet, wächst das Protokoll um Tausende Zeilen im Monat."
 
-#: includes/admin.php:856
+#: includes/admin.php:848
 msgid "Activity log"
 msgstr "Protokoll"
 
-#: includes/admin.php:858
+#: includes/admin.php:850
 msgid "Every call the agent made, newest first: what it read, what it tried, what it saved and what was refused. Saves link to the revision they left, so the change can be compared and undone in the editor."
 msgstr "Jeder Aufruf des Agenten, der neueste zuerst: was er gelesen, versucht und gespeichert hat und was abgelehnt wurde. Gespeichertes verlinkt auf die Revision, die dabei entstand, so lässt sich die Änderung im Editor vergleichen und rückgängig machen."
 
-#: includes/admin.php:862
+#: includes/admin.php:854
 msgid "Entries are kept forever."
 msgstr "Einträge werden unbegrenzt aufbewahrt."
 
 #. translators: %d: number of days
-#: includes/admin.php:865
+#: includes/admin.php:857
 #, php-format
 msgid "Entries are kept for %d day."
 msgid_plural "Entries are kept for %d days."
 msgstr[0] "Einträge werden %d Tag aufbewahrt."
 msgstr[1] "Einträge werden %d Tage aufbewahrt."
 
-#: includes/admin.php:875
+#: includes/admin.php:867
 msgid "Search summaries"
 msgstr "Zusammenfassungen durchsuchen"
 
-#: includes/admin.php:941
+#: includes/admin.php:933
 msgid "Copied"
 msgstr "Kopiert"
 
-#: includes/admin.php:942
+#: includes/admin.php:934
 msgid "Press Ctrl+C (Cmd+C) to copy"
 msgstr "Zum Kopieren Strg+C (Cmd+C) drücken"
 
@@ -764,7 +784,7 @@ msgstr "Anwendungspasswort"
 msgid "Authorization header"
 msgstr "Authorization-Header"
 
-#: includes/tree.php:373
+#: includes/tree.php:477
 msgid "untitled"
 msgstr "ohne Titel"
 

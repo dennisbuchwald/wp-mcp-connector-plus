@@ -235,9 +235,21 @@ check( false === $GLOBALS['abilities']['wpmcp/content-read']['meta']['annotation
 
 echo "\n\033[1mFehlercodes an der Grenze\033[0m\n";
 
+// Locked out between sessions: every tool refuses before it runs, with
+// the same code, an argument error included.
+$describe = $GLOBALS['abilities']['wpmcp/blocks-describe']['execute_callback'];
+$locked   = $describe( array() );
+check( is_wp_error( $locked ) && 'wpmcp_session_closed' === $locked->get_error_code(), 'ohne Sitzung: jedes Werkzeug lehnt ab', is_wp_error( $locked ) ? $locked->get_error_code() : 'kein Fehler' );
+check( is_wp_error( $locked ) && 0 === strpos( $locked->get_error_message(), '[wpmcp_session_closed] ' ), 'mit Code in der Meldung' );
+$locked_read = $GLOBALS['abilities']['wpmcp/site-info']['execute_callback']();
+check( is_wp_error( $locked_read ) && 'wpmcp_session_closed' === $locked_read->get_error_code(), 'auch reines Lesen (site-info)' );
+$locked_arg = $GLOBALS['abilities']['wpmcp/content-read']['execute_callback']( array( 'gibts_nicht' => 1 ) );
+check( is_wp_error( $locked_arg ) && 'wpmcp_session_closed' === $locked_arg->get_error_code(), 'vor jeder Argumentpruefung', is_wp_error( $locked_arg ) ? $locked_arg->get_error_code() : 'kein Fehler' );
+
+$GLOBALS['options']['wpmcp_work_session_until'] = time() + 3600;
+
 // The adapter passes a WP_Error to the client as its message only. The
 // code has to be in the message, once.
-$describe = $GLOBALS['abilities']['wpmcp/blocks-describe']['execute_callback'];
 $err      = $describe( array() );
 check( is_wp_error( $err ) && 0 === strpos( $err->get_error_message(), '[wpmcp_bad_request] ' ), 'die Meldung beginnt mit [code]', is_wp_error( $err ) ? $err->get_error_message() : 'kein Fehler' );
 check( is_wp_error( $err ) && 'wpmcp_bad_request' === $err->get_error_code(), 'der Code selbst bleibt' );
@@ -290,7 +302,12 @@ check(
 
 $GLOBALS['options']['wpmcp_work_session_until'] = time() + 600;
 $info = wpmcp_site_info();
-check( false !== strpos( $info['capabilities']['explains'], 'work until the work session ends' ), 'in einer Sitzung: Veroeffentlichen geht', $info['capabilities']['explains'] );
+check( false !== strpos( $info['capabilities']['explains'], 'Publishing needs the level' ), 'in einer Sitzung auf Entwurfsstufe: Veroeffentlichen braucht die Vollstufe', $info['capabilities']['explains'] );
+$GLOBALS['options']['wpmcp_access_level'] = 'full';
+$info = wpmcp_site_info();
+check( false !== strpos( $info['capabilities']['explains'], 'publishing (status publish) and media-upload work until it ends' ), 'auf der Vollstufe geht es', $info['capabilities']['explains'] );
+$GLOBALS['options']['wpmcp_access_level'] = 'draft';
+$info = wpmcp_site_info();
 check( true === $info['capabilities']['workSession']['active'], 'und workSession sagt dasselbe' );
 
 $GLOBALS['options']['wpmcp_access_level'] = 'read';
@@ -420,6 +437,13 @@ check(
 	'gespeichert: ' . implode( ', ', array_keys( $GLOBALS['role']->capabilities ) )
 );
 
+// Locked out, the agent holds the read set whatever the level says.
+$GLOBALS['options']['wpmcp_access_level'] = 'full';
+unset( $GLOBALS['options']['wpmcp_work_session_until'] );
+check( array( 'read', 'wpmcp_access' ) == agent_caps( $GLOBALS['role']->capabilities ), 'ohne Sitzung: nur Lesen, auch auf der Vollstufe' );
+check( array( 'read', 'wpmcp_access' ) == agent_caps( array( 'read' => true, 'wpmcp_access' => true, 'edit_pages' => true ) ), 'auch mit Altrechten auf der Rolle' );
+
+$GLOBALS['options']['wpmcp_work_session_until'] = time() + 600;
 $GLOBALS['options']['wpmcp_access_level'] = 'draft';
 check( ! in_array( 'edit_published_pages', agent_caps( $GLOBALS['role']->capabilities ), true ), 'Entwurfsstufe: kein Recht auf Veroeffentlichtes' );
 check( in_array( 'edit_others_pages', agent_caps( $GLOBALS['role']->capabilities ), true ), 'aber auf fremde Entwuerfe' );
@@ -446,17 +470,21 @@ check( ! in_array( 'edit_published_pages', agent_caps( $stale ), true ), 'gespei
 $GLOBALS['options']['wpmcp_access_level'] = 'read';
 check( ! in_array( 'edit_pages', agent_caps( $stale ), true ), 'auch nicht auf der Lesestufe' );
 
-// An expired session: the timestamp alone decides, nobody has to tidy up.
+// A session does what is saved, no more: it no longer lifts the level.
 $GLOBALS['options']['wpmcp_access_level']       = 'draft';
 $GLOBALS['options']['wpmcp_work_session_until'] = time() + 600;
-check( in_array( 'edit_published_pages', agent_caps( $GLOBALS['role']->capabilities ), true ), 'in einer Sitzung: Veroeffentlichtes bearbeitbar' );
+check( ! in_array( 'edit_published_pages', agent_caps( $GLOBALS['role']->capabilities ), true ), 'in einer Sitzung auf Entwurfsstufe: Veroeffentlichtes bleibt zu' );
+$GLOBALS['options']['wpmcp_access_level'] = 'full';
+check( in_array( 'edit_published_pages', agent_caps( $GLOBALS['role']->capabilities ), true ), 'in einer Sitzung auf der Vollstufe: bearbeitbar' );
+
+// An expired session: the timestamp alone decides, nobody has to tidy up.
 $GLOBALS['options']['wpmcp_work_session_until'] = time() - 1;
 check(
-	! in_array( 'edit_published_pages', agent_caps( $GLOBALS['role']->capabilities ), true ),
-	'abgelaufene Sitzung: sofort wieder weg',
+	array( 'read', 'wpmcp_access' ) == agent_caps( $GLOBALS['role']->capabilities ),
+	'abgelaufene Sitzung: sofort nur noch Lesen',
 	'auch wenn niemand wp-admin oeffnet und nichts aufraeumt'
 );
-unset( $GLOBALS['options']['wpmcp_work_session_until'] );
+$GLOBALS['options']['wpmcp_work_session_until'] = time() + 600;
 
 // A second role on the same account keeps what it grants.
 check(

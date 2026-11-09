@@ -48,6 +48,12 @@ function wpmcp_register_role() { ++$GLOBALS['synced']; }
 function wpmcp_is_ai_user( $u ) { return true; }
 function wpmcp_log( $a, $args ) { $GLOBALS['logged'][] = $args['summary'] ?? ''; }
 
+class WP_Error {
+	private $code;
+	public function __construct( $code = '', $message = '' ) { $this->code = $code; }
+	public function get_error_code() { return $this->code; }
+}
+
 const WPMCP_CAP  = 'wpmcp_access';
 const WPMCP_ROLE = 'wpmcp_ai_editor';
 
@@ -73,6 +79,8 @@ echo "\n\033[1mGeschlossen ist der Normalzustand\033[0m\n";
 $GLOBALS['options'] = array( 'wpmcp_access_level' => 'draft', 'wpmcp_dynamic_data' => 'blocked' );
 
 check( ! wpmcp_work_session_active(), 'ohne Sitzung laeuft keine' );
+check( ! wpmcp_agent_unlocked(), 'und der Agent ist ausgesperrt', 'seit 0.21: ohne Sitzung tut er gar nichts' );
+check( 'wpmcp_session_closed' === wpmcp_locked_error()->get_error_code(), 'mit eigenem Fehlercode' );
 check( 'draft' === wpmcp_access_level(), 'die gespeicherte Stufe gilt' );
 check( ! wpmcp_dynamic_data_allowed(), 'Dynamic Data bleibt gesperrt' );
 check( 'read' === wpmcp_pattern_access(), 'Muster bleiben lesend' );
@@ -82,9 +90,12 @@ echo "\n\033[1mWaehrend sie laeuft\033[0m\n";
 wpmcp_start_work_session( 4 );
 
 check( wpmcp_work_session_active(), 'die Sitzung laeuft' );
-check( 'full' === wpmcp_access_level(), 'die Stufe steht auf voll' );
-check( wpmcp_dynamic_data_allowed(), 'Dynamic Data ist offen' );
-check( 'write' === wpmcp_pattern_access(), 'Muster sind schreibbar' );
+check( wpmcp_agent_unlocked(), 'der Agent darf arbeiten' );
+// A session does exactly what is saved, no more (until 0.20 it lifted
+// everything to the widest setting).
+check( 'draft' === wpmcp_access_level(), 'die gespeicherte Stufe gilt, nicht mehr' );
+check( ! wpmcp_dynamic_data_allowed(), 'Dynamic Data bleibt, wie eingestellt' );
+check( 'read' === wpmcp_pattern_access(), 'Muster ebenso' );
 check( 1 === $GLOBALS['synced'], 'die Rollenrechte ziehen sofort nach', 'sonst ist die zweite Absicherung noch eng' );
 check( (bool) preg_grep( '/opened for 4 hour/', $GLOBALS['logged'] ), 'und es steht im Protokoll' );
 
@@ -101,10 +112,8 @@ echo "\n\033[1mSie schliesst sich selbst\033[0m\n";
 $GLOBALS['options']['wpmcp_work_session_until'] = time() - 60;
 
 check( ! wpmcp_work_session_active(), 'nach Ablauf laeuft sie nicht mehr' );
-check( 'draft' === wpmcp_access_level(), 'die Stufe faellt von selbst zurueck' );
-check( ! wpmcp_dynamic_data_allowed(), 'Dynamic Data ebenfalls' );
-check( in_array( 'wpmcp/media-upload', wpmcp_ability_names(), true ), 'das Upload-Werkzeug bleibt in der Liste (und lehnt ohne Sitzung ab)' );
-check( 'read' === wpmcp_pattern_access(), 'und die Muster' );
+check( ! wpmcp_agent_unlocked(), 'der Agent ist sofort wieder ausgesperrt', 'ohne dass jemand aufraeumt' );
+check( in_array( 'wpmcp/media-upload', wpmcp_ability_names(), true ), 'die Werkzeugliste bleibt gleich (sie lehnen nur ab)' );
 
 // The level drops on its own; the stored capabilities do not.
 $GLOBALS['synced'] = 0;
@@ -123,7 +132,7 @@ wpmcp_start_work_session( 8 );
 check( wpmcp_work_session_active(), 'wieder geoeffnet' );
 wpmcp_end_work_session();
 check( ! wpmcp_work_session_active(), 'und sofort geschlossen' );
-check( 'draft' === wpmcp_access_level(), 'alles zurueck auf die Einstellung' );
+check( ! wpmcp_agent_unlocked(), 'der Agent ist wieder draussen' );
 
 echo "\n\033[1mWas eine Sitzung nicht kann\033[0m\n";
 
@@ -138,44 +147,29 @@ check(
 	'vergeben: ' . implode( ', ', array_intersect( $forbidden, $granted ) )
 );
 
-// The building blocks come along: an hour of work must not start with
-// thirty ticks. Somebody else's orders do not.
+// Exactly the ticked post types, the building blocks included: the
+// session no longer brings any along on its own.
 $GLOBALS['options']['wpmcp_extra_post_types'] = array();
-$in_scope = wpmcp_extra_post_types();
-
-check( in_array( 'gp_elements', $in_scope, true ), 'sie oeffnet die Bausteine der Seite' );
-check( in_array( 'wp_template', $in_scope, true ), 'auch die Templates' );
-check( in_array( 'product', $in_scope, true ), 'und was ohnehin oeffentlich ist' );
-
-// An allowlist since 0.19: a non-public post type is private for a reason
-// the connector cannot see, and a name pattern only catches the names
-// someone thought of.
-check(
-	! in_array( 'acf-field-group', $in_scope, true ),
-	'aber keine anderen nicht-oeffentlichen Typen wie die Feldgruppen',
-	'bis 0.18 oeffnete eine Sitzung alles ausser einer Namensliste'
-);
-check( ! in_array( 'crm_kontakt', $in_scope, true ), 'auch keinen, dessen Name nach nichts klingt' );
-
-
-check( ! in_array( 'shop_order', $in_scope, true ), 'aber keine Bestellungen', 'kein Zeitfenster macht fremde Adressen zum Nebeneffekt' );
-check( ! in_array( 'shop_order_refund', $in_scope, true ), 'keine Erstattungen' );
-check( ! in_array( 'wc_subscription', $in_scope, true ), 'keine Abos' );
-check( ! in_array( 'revision', $in_scope, true ), 'und nichts ohne Blockbaum' );
-
-// A tick made by hand was a decision and survives the window either way.
-$GLOBALS['options']['wpmcp_extra_post_types'] = array( 'shop_order' );
-check(
-	in_array( 'shop_order', wpmcp_extra_post_types(), true ),
-	'ein von Hand gesetzter Haken zaehlt weiterhin',
-	'die Sitzung setzt ihn nicht, nimmt ihn aber auch niemandem weg'
-);
-
-// And he is gone again the moment the window closes.
+check( array() === wpmcp_extra_post_types(), 'ohne Haken bringt sie keine Post-Types mit' );
+$GLOBALS['options']['wpmcp_extra_post_types'] = array( 'gp_elements' );
+check( array( 'gp_elements' ) === wpmcp_extra_post_types(), 'mit Haken genau die angehakten' );
 $GLOBALS['options']['wpmcp_extra_post_types'] = array();
+
+// Even the widest saved setting stays what it says.
+$GLOBALS['options']['wpmcp_access_level']   = 'full';
+$GLOBALS['options']['wpmcp_dynamic_data']   = 'allowed';
+$GLOBALS['options']['wpmcp_pattern_access'] = 'write';
+check( 'full' === wpmcp_access_level() && wpmcp_dynamic_data_allowed() && 'write' === wpmcp_pattern_access(), 'die weitesten Einstellungen gelten in der Sitzung' );
 $GLOBALS['options']['wpmcp_work_session_until'] = time() - 60;
-check( array() === wpmcp_extra_post_types(), 'nach Ablauf ist die Erweiterung weg' );
+check( ! wpmcp_agent_unlocked(), 'und nach Ablauf trotzdem nichts' );
 $GLOBALS['options']['wpmcp_work_session_until'] = time() + 3600;
+
+echo "\n\033[1mFenster\033[0m\n";
+
+check( array( 1, 4, 8, 24 ) === array_keys( wpmcp_work_session_lengths() ), '1, 4, 8 und 24 Stunden' );
+$GLOBALS['options'] = array();
+wpmcp_start_work_session( 24 );
+check( abs( wpmcp_work_session_expires() - ( time() + 24 * 3600 ) ) < 5, 'ein Tag ist moeglich' );
 
 // An unreasonable window falls back to the shortest.
 $GLOBALS['options'] = array();

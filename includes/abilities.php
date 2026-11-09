@@ -83,6 +83,9 @@ function wpmcp_ability_meta( $name ) {
  * permitted does not exist) is kept here, at the one place every ability
  * passes.
  *
+ * It is also where the lock sits: outside a work session every ability
+ * refuses before it runs (wpmcp_agent_unlocked), so no tool can forget.
+ *
  * The same place gives every ability its annotations (wpmcp_ability_meta)
  * and puts every answer into the contract's shape (wpmcp_contract_result:
  * error codes in the message, a code on every refusal), so no single tool
@@ -102,6 +105,12 @@ function wpmcp_register_ability( $name, array $args ) {
 	$execute                  = $args['execute_callback'];
 	$accepted                 = array_map( 'strval', array_keys( (array) ( $args['input_schema']['properties'] ?? array() ) ) );
 	$args['execute_callback'] = function ( $input = null ) use ( $execute, $name, $accepted ) {
+		// Locked out between sessions, every tool alike. Checked first,
+		// so not even an argument error says anything about the site.
+		if ( ! wpmcp_agent_unlocked() ) {
+			return wpmcp_contract_result( wpmcp_locked_error() );
+		}
+
 		$unknown = wpmcp_unknown_argument_error( $name, $input, $accepted );
 		if ( $unknown ) {
 			return wpmcp_contract_result( $unknown );
