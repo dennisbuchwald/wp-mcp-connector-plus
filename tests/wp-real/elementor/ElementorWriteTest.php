@@ -427,4 +427,49 @@ class ElementorWriteTest extends WPMCP_Real_Elementor_TestCase {
 		$this->assertFalse( $this->refused( $write ), $this->explain( $write ) );
 		$this->assertSame( '', get_post_meta( $id, '_elementor_css', true ) );
 	}
+
+	public function test_json_ld_inside_an_attribute_of_an_html_widget_is_refused() {
+		$id     = $this->elementor_page( $this->elements() );
+		$before = $this->stored_elements( $id );
+		$this->act_as( $this->agent() );
+
+		$html   = '<p title="<script type=\'application/ld+json\'>{" onmouseover=alert(1) x=":1}</script>">hi</p>';
+		$result = $this->write( $id, array( array( 'op' => 'set_html', 'id' => 'b000003', 'html' => $html ) ) );
+
+		$this->assertTrue( $this->refused( $result ), $this->explain( $result ) );
+		$this->assertStringContainsString( 'onmouseover', $this->explain( $result ) );
+		$this->assertSame( $before, $this->stored_elements( $id ) );
+	}
+
+	public function test_a_preview_link_shows_an_elementor_draft() {
+		$id = $this->elementor_page( $this->elements() );
+		wp_set_current_user( 0 );
+		$_GET = array();
+		$url  = wpmcp_preview_url( $id )['url'];
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $_GET );
+		wpmcp_maybe_allow_preview();
+		$this->go_to( $url );
+
+		$this->assertTrue( have_posts() );
+		the_post();
+		$this->assertStringContainsString( 'Unsere Leistungen', apply_filters( 'the_content', get_the_content() ) );
+	}
+
+	public function test_media_usage_finds_images_in_elementor_data() {
+		$image = self::factory()->attachment->create( array( 'post_mime_type' => 'image/jpeg', 'file' => '2026/12/boot-scaled.jpg' ) );
+		$url   = 'https://example.org/wp-content/uploads/2026/12/boot-300x200.jpg';
+		$id    = $this->elementor_page(
+			array(
+				array(
+					'id'       => 'a000009',
+					'elType'   => 'container',
+					'settings' => array( 'background_image' => array( 'url' => $url, 'id' => $image ) ),
+					'elements' => array(),
+					'isInner'  => false,
+				),
+			)
+		);
+
+		$this->assertContains( $id, wpmcp_media_usage( array( $image ) )[ $image ] );
+	}
 }

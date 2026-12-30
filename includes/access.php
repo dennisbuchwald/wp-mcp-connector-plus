@@ -160,6 +160,7 @@ function wpmcp_extra_post_types() {
 
 	// A post type can be deactivated with its plugin between two requests.
 	$ticked = array_values( array_filter( array_map( 'strval', $stored ), 'post_type_exists' ) );
+	$ticked = array_values( array_diff( $ticked, wpmcp_code_post_types() ) );
 
 	return $ticked;
 }
@@ -205,7 +206,7 @@ function wpmcp_selectable_post_types() {
  * @return string[]
  */
 function wpmcp_never_offered_post_types() {
-	return array(
+	return array_merge( wpmcp_code_post_types(), array(
 		'attachment',
 		'revision',
 		'nav_menu_item',
@@ -214,6 +215,22 @@ function wpmcp_never_offered_post_types() {
 		'oembed_cache',
 		'user_request',
 		'wp_block',
+	) );
+}
+
+/**
+ * Post types whose content runs as code: PHP on the server, or a script on
+ * every page. An agent that may write one is past every other limit, so
+ * the settings screen neither offers them nor honours an old tick. Only
+ * the wpmcp_allowed_post_types filter, set in code, can add them.
+ *
+ * @return string[]
+ */
+function wpmcp_code_post_types() {
+	return array(
+		'wpcode',            // WPCode (Insert Headers and Footers).
+		'elementor_snippet', // Elementor Pro custom code.
+		'custom-css-js',     // Simple Custom CSS and JS.
 	);
 }
 

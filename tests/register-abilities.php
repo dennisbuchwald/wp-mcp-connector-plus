@@ -78,6 +78,17 @@ function register_deactivation_hook( ...$a ) { return true; }
 function is_admin() { return false; }
 function wp_doing_cron() { return false; }
 function __( $t, $d = null ) { $GLOBALS['translated'][] = $t; return $t; }
+function current_time( $type, $gmt = 0 ) { return '2026-12-30 12:00:00'; }
+class Log_Wpdb {
+	public $prefix = 'wp_';
+	public $rows   = array();
+	public function suppress_errors( $on = true ) { return false; }
+	public function insert( $table, $data ) { $this->rows[] = $data; return 1; }
+}
+$GLOBALS['wpdb'] = new Log_Wpdb();
+defined( 'MINUTE_IN_SECONDS' ) || define( 'MINUTE_IN_SECONDS', 60 );
+function get_transient( $key ) { return $GLOBALS['transients'][ $key ] ?? false; }
+function set_transient( $key, $value, $ttl = 0 ) { $GLOBALS['transients'][ $key ] = $value; return true; }
 function esc_html__( $t, $d = null ) { return $t; }
 function esc_html( $t ) { return $t; }
 function remove_role( $r ) { return true; }
@@ -522,7 +533,6 @@ $GLOBALS['wpdb'] = new class() {
 	public function insert( ...$a ) { return 1; }
 	public function suppress_errors( $s = true ) { return false; }
 };
-function current_time( ...$a ) { return '2026-10-01 12:00:00'; }
 function get_current_user_id() { return 1; }
 function update_option( $n, $v, $a = null ) { $GLOBALS['options'][ $n ] = $v; return true; }
 function delete_option( $n ) { unset( $GLOBALS['options'][ $n ] ); return true; }

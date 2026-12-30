@@ -26,6 +26,73 @@ class MarkupGuardTest extends WPMCP_Real_TestCase {
 	}
 
 	/**
+	 * Markup that is harmless in the pieces the guard looked at and live
+	 * once stored. Open until 0.21.1.
+	 */
+	public static function split_vectors() {
+		$ld    = '<p title="<script type=\'application/ld+json\'>{" onmouseover=alert(1) x=":1}</script>">hi</p>';
+		$child = function ( $before, $after, $html ) {
+			return array(
+				'name'         => 'core/group',
+				'htmlTemplate' => array( $before, null, $after ),
+				'innerBlocks'  => array( array( 'name' => 'core/paragraph', 'html' => $html ) ),
+			);
+		};
+		return array(
+			'JSON-LD in an attribute, freeform'  => array( array( 'name' => null, 'html' => $ld ) ),
+			'JSON-LD in an attribute, paragraph' => array( array( 'name' => 'core/paragraph', 'html' => $ld ) ),
+			'child in a title attribute'         => array( $child( '<div class="wp-block-group" title="', '">x</div>', '<p class=" onmouseover=alert(1) x=">hi</p>' ) ),
+			'child in a link title'              => array( $child( '<div class="wp-block-group"><a title="', '">x</a></div>', '<p class=" href=javascript:alert(1) x=">hi</p>' ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider split_vectors
+	 */
+	public function test_markup_split_between_two_checks_is_refused( $node ) {
+		$id     = $this->page( self::PARAGRAPH );
+		$before = $this->stored( $id );
+		$this->act_as( $this->agent() );
+
+		$result = $this->execute( 'wpmcp/content-write', array( 'post_id' => $id, 'dry_run' => false, 'tree' => array( $node ) ) );
+
+		$this->assertTrue( $this->refused( $result ), $this->explain( $result ) );
+		$this->assertSame( $before, $this->stored( $id ) );
+	}
+
+	public function test_real_json_ld_beside_a_nested_group_is_still_written() {
+		$id = $this->page( self::PARAGRAPH . self::EMBED );
+		$this->act_as( $this->agent() );
+
+		$ld     = '<script type="application/ld+json">{"@type":"FAQPage"}</script>';
+		$result = $this->execute(
+			'wpmcp/content-write',
+			array(
+				'post_id' => $id,
+				'dry_run' => false,
+				'ops'     => array(
+					array(
+						'op'    => 'insert',
+						'path'  => '0',
+						'block' => array(
+							'name'         => 'core/group',
+							'htmlTemplate' => array( '<div class="wp-block-group">', null, null, '</div>' ),
+							'innerBlocks'  => array(
+								array( 'name' => 'core/html', 'html' => $ld ),
+								array( 'name' => 'core/paragraph', 'html' => '<p>Mit <strong>Text</strong></p>' ),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$this->assertFalse( $this->refused( $result ), $this->explain( $result ) );
+		$this->assertStringContainsString( $ld, $this->stored( $id ) );
+		$this->assertStringContainsString( self::EMBED, $this->stored( $id ) );
+	}
+
+	/**
 	 * Attribute and URL vectors: the class that went past the guard until
 	 * 0.18.3, because none of them is a whole element.
 	 */

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch the real WordPress block parser for the test suite.
+# Fetch the real WordPress block parser and HTML tokenizer for the test suite.
 #
 # The parser is not vendored, but it is pinned: a branch name moves, and
 # a test run that passed yesterday could fail today for a change nobody
@@ -23,4 +23,10 @@ for file in class-wp-block-parser.php class-wp-block-parser-block.php class-wp-b
 	echo "fetched $file"
 done
 
-echo "WordPress block parser ready (ref: $REF)."
+# The HTML tokenizer the markup guard relies on, in the same state.
+for file in class-wp-html-attribute-token.php class-wp-html-span.php class-wp-html-text-replacement.php class-wp-html-decoder.php class-wp-html-doctype-info.php class-wp-html-tag-processor.php; do
+	curl -sS --fail --retry 3 --max-time 30 -o "$DIR/$file" "$BASE/html-api/$file"
+	echo "fetched $file"
+done
+
+echo "WordPress block parser and HTML tokenizer ready (ref: $REF)."

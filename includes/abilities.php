@@ -108,6 +108,7 @@ function wpmcp_register_ability( $name, array $args ) {
 		// Locked out between sessions, every tool alike. Checked first,
 		// so not even an argument error says anything about the site.
 		if ( ! wpmcp_agent_unlocked() ) {
+			wpmcp_log_locked_call( $name );
 			return wpmcp_contract_result( wpmcp_locked_error() );
 		}
 

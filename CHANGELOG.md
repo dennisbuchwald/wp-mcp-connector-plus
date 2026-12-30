@@ -7,6 +7,34 @@ und dieses Projekt verwendet [Semantic Versioning](https://semver.org/lang/de/).
 
 ---
 
+## [0.21.1] - 2026-12-30
+
+Sicherheitsupdate nach einem Audit des ganzen Plugins. Bitte zeitnah einspielen.
+
+### Sicherheit
+
+- **Der Agent konnte auf jeder Schreibstufe Markup speichern, das im Browser Code ausfuehrt.** Zwei Wege fuehrten am Waechter vorbei, beide mit demselben Muster: In den Stuecken, die er pruefte, war alles harmlos, zusammengesetzt nicht.
+  - Strukturierte Daten (JSON-LD) werden vor der Pruefung herausgenommen. Das geschah auch dort, wo dieselben Zeichen nur in einem Attributwert standen. Jetzt entscheidet der HTML-Tokenizer von WordPress, was ein echtes Element ist. Galt auch fuer HTML-Widgets in Elementor.
+  - Ein Block wird ohne seine Kinder geprueft, die Kinder einzeln. Ein Kind innerhalb eines Attributs der Huelle fiel dabei nicht auf. Jetzt muss jeder Platz fuer ein Kind zwischen Tags liegen, sonst wird der Block mit Pfad abgelehnt.
+- **Ein Vorschau-Link konnte einen Entwurf sichtbar machen, solange der Objekt-Cache lebt.** Der Status "veroeffentlicht" war nur fuer den einen Aufruf gedacht, landete mit Redis oder Memcached aber im Cache. Jetzt wird eine Kopie geaendert und nichts davon gecacht. Vorschau-Antworten verbieten ausserdem Seiten-Caches und geben ihre Adresse nicht als Referrer weiter.
+- **Post-Types, deren Inhalt als Code laeuft** (WPCode, Custom Code von Elementor Pro, Simple Custom CSS and JS), stehen nicht mehr zur Auswahl, und ein alter Haken gilt nicht mehr. Nur der Filter `wpmcp_allowed_post_types` kann sie noch freigeben.
+- **Aufrufe ohne offene Arbeitssitzung stehen jetzt im Protokoll**, hoechstens ein Eintrag je Konto in zehn Minuten. Wer ein abgeflossenes Passwort ausprobiert, war bisher nirgends zu sehen.
+- Der Release-Ablauf nutzt fuer das Veroeffentlichen `gh` statt einer fremden Action.
+
+### Behoben
+
+- **`media-list` und `media-read` meldeten Bilder als unbenutzt**, die nur in Elementor-Daten (etwa als Hintergrund) oder in einer verkleinerten Fassung (`-300x200`, `-scaled`) vorkommen.
+
+### API
+
+- `contractVersion` bleibt 1, keine neuen Fehlercodes. Ein Kind-Block innerhalb eines Tags, Kommentars oder Rohtexts der Huelle wird jetzt abgelehnt.
+
+### Tests
+
+- Alle Angriffe als Tests gegen echtes WordPress (`MarkupGuardTest`, `PreviewTest`, `SessionLockTest`, `ElementorWriteTest`), dazu Gegenproben: echtes JSON-LD in einer Gruppe und Elementor-Entwuerfe in der Vorschau gehen weiter. `tests/fetch-shim.sh` holt zusaetzlich den HTML-Tokenizer von WordPress.
+
+---
+
 ## [0.21.0] - 2026-11-09
 
 Sicherheitsumbau nach einem Befund aus dem Alltag: Auf einer Kundenseite war die Arbeitssitzung zu, und der Agent konnte trotzdem veroeffentlichte Seiten aendern. "Sitzung beendet" las sich wie "gesperrt", war es aber nicht.

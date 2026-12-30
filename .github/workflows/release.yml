@@ -73,8 +73,8 @@ jobs:
           fi
 
       - name: Publish the release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: ${{ github.ref_name }}
-          generate_release_notes: true
-          files: wp-mcp-connector-plus.zip
+        # The runner's own gh, not a third-party action: whatever runs here
+        # with write access decides what every site installs.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" wp-mcp-connector-plus.zip --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

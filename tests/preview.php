@@ -64,6 +64,9 @@ echo "\n\033[1mEin gueltiger Link\033[0m\n";
 $link = wpmcp_preview_url( 42 );
 $q    = query_of( $link['url'] );
 
+// What the site would return for the post; the gate reads it once.
+$GLOBALS['stub_post'] = null;
+
 check( '42' === $q['p'] && '1' === $q[ WPMCP_PREVIEW_PARAM ], 'traegt Beitrag und Kennung' );
 check( abs( $link['expires'] - ( time() + WPMCP_PREVIEW_TTL ) ) <= 2, 'laeuft nach 15 Minuten ab' );
 check( opens( $q ), 'oeffnet den Entwurf' );
@@ -132,6 +135,7 @@ function get_post( $id ) { return $GLOBALS['stub_post']; }
 $GLOBALS['stub_post'] = (object) array( 'ID' => 42, 'post_status' => 'draft' );
 $out = $gate( array(), new StubQuery( true ) );
 check( 1 === count( $out ) && 'publish' === $out[0]->post_status, 'den Entwurf, als waere er veroeffentlicht' );
+check( 'draft' === $GLOBALS['stub_post']->post_status, 'auf einer Kopie, der Beitrag selbst bleibt Entwurf', 'sonst landet "publish" im Objekt-Cache' );
 
 check( array() === $gate( array(), new StubQuery( false ) ), 'nur in der Hauptabfrage', 'Widgets und Menues bleiben, wie sie sind' );
 

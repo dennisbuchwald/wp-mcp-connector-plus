@@ -21,6 +21,19 @@ class PreviewTest extends WPMCP_Real_TestCase {
 		$this->assertFalse( is_404() );
 	}
 
+	public function test_the_post_cache_keeps_the_draft_a_draft() {
+		$id  = $this->page( '<!-- wp:paragraph --><p>Entwurf</p><!-- /wp:paragraph -->' );
+		$url = wpmcp_preview_url( $id )['url'];
+		wp_cache_flush();
+
+		$this->visit( $url );
+
+		$this->assertSame( 'publish', $GLOBALS['wp_query']->posts[0]->post_status, 'shown as published' );
+		$cached = wp_cache_get( $id, 'posts' );
+		$this->assertNotSame( 'publish', $cached ? $cached->post_status : 'not cached', 'with Redis this object outlives the request' );
+		$this->assertSame( 'draft', get_post_status( $id ) );
+	}
+
 	public function test_without_a_token_the_draft_stays_hidden() {
 		$id = $this->page( '<!-- wp:paragraph --><p>Entwurf</p><!-- /wp:paragraph -->' );
 

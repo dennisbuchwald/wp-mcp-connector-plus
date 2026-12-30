@@ -270,6 +270,33 @@ function wpmcp_media_shape( $attachment, array $used_in ) {
 }
 
 /**
+ * The part of a file path every size of an image shares.
+ *
+ * WordPress stores "photo.jpg" next to "photo-300x200.jpg", and a large
+ * upload as "photo-scaled.jpg" whose sizes are again "photo-300x200.jpg".
+ *
+ * @param string $path URL path of the attachment's file.
+ * @return string Path without "-scaled" and extension, or '' without a file name.
+ */
+function wpmcp_media_path_stem( $path ) {
+	$stem = (string) preg_replace( '#(?:-scaled)?\.[a-z0-9]+$#i', '', (string) $path );
+
+	return in_array( substr( $stem, -1 ), array( '', '/' ), true ) ? '' : $stem;
+}
+
+/**
+ * Does this text name the file, in any of its sizes?
+ *
+ * @param string $stem Result of wpmcp_media_path_stem().
+ * @param string $text Text with plain slashes.
+ * @return bool
+ */
+function wpmcp_media_path_in( $stem, $text ) {
+	return '' !== $stem
+		&& 1 === preg_match( '#' . preg_quote( $stem, '#' ) . '(?:-scaled|-[0-9]+x[0-9]+)?\.[a-z0-9]#i', (string) $text );
+}
+
+/**
  * Which posts embed each of these attachments.
  *
  * Two ways an image reaches a page, and both count: the editor writes a
@@ -305,7 +332,7 @@ function wpmcp_media_usage( array $ids ) {
 		$values[]  = '%' . $wpdb->esc_like( 'wp-image-' . $id ) . '%';
 
 		$url          = wp_get_attachment_url( $id );
-		$paths[ $id ] = $url ? wpmcp_url_path( $url ) : '';
+		$paths[ $id ] = $url ? wpmcp_media_path_stem( wpmcp_url_path( $url ) ) : '';
 		if ( '' !== $paths[ $id ] ) {
 			$clauses[] = 'post_content LIKE %s';
 			$values[]  = '%' . $wpdb->esc_like( $paths[ $id ] ) . '%';
@@ -326,10 +353,38 @@ function wpmcp_media_usage( array $ids ) {
 			// The class ends where the number ends: wp-image-1 is not
 			// wp-image-12.
 			$hit = preg_match( '/\bwp-image-' . $id . '(?![0-9])/', $row->post_content )
-				|| ( '' !== $path && false !== strpos( $row->post_content, $path ) );
+				|| wpmcp_media_path_in( $path, $row->post_content );
 
 			if ( $hit && ! in_array( (int) $row->ID, $usage[ $id ], true ) ) {
 				$usage[ $id ][] = (int) $row->ID;
+			}
+		}
+	}
+
+	// In Elementor's own data. The page's post_content holds a rendered copy
+	// at best, and an image used only as a background is not in it, so such
+	// an image looked unused. Stored as JSON, where "/" is "\/".
+	$clauses = array();
+	$values  = array();
+	foreach ( array_filter( $paths ) as $path ) {
+		$clauses[] = 'm.meta_value LIKE %s';
+		$values[]  = '%' . $wpdb->esc_like( str_replace( '/', '\\/', $path ) ) . '%';
+	}
+	if ( ! empty( $clauses ) ) {
+		$sql = "SELECT m.post_id, m.meta_value FROM {$wpdb->postmeta} m
+				INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id
+				WHERE m.meta_key = '_elementor_data'
+				  AND p.post_type <> 'revision'
+				  AND p.post_status NOT IN ('trash', 'auto-draft')
+				  AND (" . implode( ' OR ', $clauses ) . ')';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+		foreach ( $wpdb->get_results( $wpdb->prepare( $sql, $values ) ) as $row ) {
+			$data = str_replace( '\\/', '/', (string) $row->meta_value );
+			foreach ( $ids as $id ) {
+				if ( wpmcp_media_path_in( $paths[ $id ], $data ) && ! in_array( (int) $row->post_id, $usage[ $id ], true ) ) {
+					$usage[ $id ][] = (int) $row->post_id;
+				}
 			}
 		}
 	}

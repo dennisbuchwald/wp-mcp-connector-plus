@@ -29,6 +29,9 @@ class SessionLockTest extends WPMCP_Real_TestCase {
 			$this->assertSame( 'wpmcp_session_closed', $result->get_error_code(), $call[0] );
 		}
 
+		global $wpdb;
+		$this->assertSame( '1', $wpdb->get_var( 'SELECT COUNT(*) FROM ' . wpmcp_audit_table() . " WHERE operation = 'rejected'" ), 'one entry for all four calls' );
+
 		$this->assertFalse( current_user_can( 'edit_post', $id ), 'WordPress refuses the edit a second time' );
 		$this->assertFalse( current_user_can( 'edit_pages' ) );
 	}
@@ -48,6 +51,16 @@ class SessionLockTest extends WPMCP_Real_TestCase {
 		$open = $this->mcp_call( $agent, $password, 'wpmcp-site-info', array() );
 		$this->assertFalse( $open['isError'], $open['text'] );
 		$this->assertSame( 'draft', $open['result']['capabilities']['accessLevel'] ?? null );
+	}
+
+	public function test_post_types_that_run_code_are_never_in_scope() {
+		register_post_type( 'wpcode', array( 'public' => false ) );
+		register_post_type( 'kurs', array( 'public' => false ) );
+		update_option( 'wpmcp_extra_post_types', array( 'wpcode', 'kurs' ) );
+
+		$this->assertSame( array( 'kurs' ), wpmcp_extra_post_types(), 'an old tick is not honoured' );
+		$this->assertNotContains( 'wpcode', wpmcp_allowed_post_types() );
+		$this->assertArrayNotHasKey( 'wpcode', wpmcp_selectable_post_types() );
 	}
 
 	public function test_a_session_allows_what_is_saved_and_no_more() {

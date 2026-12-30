@@ -85,6 +85,31 @@ function wpmcp_log( $ability, array $data = array() ) {
 }
 
 /**
+ * Note that somebody called a tool while no work session was open.
+ *
+ * Somebody who took the agent's password shows up here and nowhere else,
+ * since a refused call does nothing. One entry in ten minutes per account
+ * is enough to see it, and a client that keeps trying cannot fill the log.
+ *
+ * @param string $ability Ability name.
+ */
+function wpmcp_log_locked_call( $ability ) {
+	$key = 'wpmcp_locked_' . get_current_user_id();
+	if ( get_transient( $key ) ) {
+		return;
+	}
+	set_transient( $key, 1, 10 * MINUTE_IN_SECONDS );
+
+	wpmcp_log(
+		$ability,
+		array(
+			'operation' => 'rejected',
+			'summary'   => 'No work session open. Further calls in the next ten minutes are not listed.',
+		)
+	);
+}
+
+/**
  * How long log entries are kept, in days; 0 means forever.
  *
  * One place for the number, so what the Activity tab promises and what

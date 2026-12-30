@@ -96,6 +96,35 @@ function wpmcp_maybe_allow_preview() {
 	// 404 to the people it was made for. The status is set in memory
 	// either way, so WordPress's own check lets it through and templates
 	// render it as they render a published page.
+	//
+	// In memory means on a copy. WP_Query puts what this filter returns
+	// into the post cache, and with a persistent object cache (Redis,
+	// Memcached) the draft then stayed "published" for every visitor until
+	// the cache was cleared. So the real post is cached first, the copy is
+	// changed, and the query does not cache its result.
+	get_post( $post_id );
+
+	// The link lives fifteen minutes; a page cache or proxy that keeps the
+	// answer would make it live longer, and the address carries the token.
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	if ( ! headers_sent() ) {
+		nocache_headers();
+		header( 'X-LiteSpeed-Cache-Control: no-cache' );
+		header( 'X-Robots-Tag: noindex, nofollow' );
+		header( 'Referrer-Policy: no-referrer' );
+	}
+
+	add_action(
+		'pre_get_posts',
+		function ( $query ) {
+			if ( $query->is_main_query() ) {
+				$query->set( 'cache_results', false );
+			}
+		}
+	);
+
 	add_filter(
 		'posts_results',
 		function ( $posts, $query ) use ( $post_id ) {
@@ -113,7 +142,8 @@ function wpmcp_maybe_allow_preview() {
 				return $posts;
 			}
 
-			$post->post_status = 'publish'; // In-memory only.
+			$post              = clone $post;
+			$post->post_status = 'publish'; // On the copy only.
 			return array( $post );
 		},
 		10,

@@ -403,16 +403,18 @@ function wpmcp_kses_removals( $html ) {
 		++$fragments[ $key ]['count'];
 	};
 
-	$rest = (string) preg_replace_callback(
-		'#<(script|style|iframe)\b[^>]*>.*?</\1\s*>#is',
-		function ( $m ) use ( $add ) {
-			if ( wpmcp_kses_stable( $m[0] ) ) {
-				return $m[0];
+	// A space stands in for what is taken out, so the text around it cannot
+	// join up into something the stored markup does not say.
+	$rest = wpmcp_replace_real_elements(
+		$html,
+		array( 'SCRIPT', 'STYLE', 'IFRAME' ),
+		function ( $element ) use ( $add ) {
+			if ( wpmcp_kses_stable( $element ) ) {
+				return $element;
 			}
-			$add( $m[0], $m[0] );
-			return '';
-		},
-		(string) $html
+			$add( $element, $element );
+			return ' ';
+		}
 	);
 
 	$rest = (string) preg_replace_callback(
@@ -427,7 +429,7 @@ function wpmcp_kses_removals( $html ) {
 			// The element itself is not allowed: the whole tag goes.
 			if ( '/' === $tag[1] || '' === wp_kses_post( '<' . $tag[2] . '>' ) ) {
 				$add( $tag[0], $tag[0] );
-				return '';
+				return ' ';
 			}
 
 			$attrs = (string) preg_replace_callback(
@@ -573,6 +575,18 @@ function wpmcp_find_unstable_blocks( array $blocks, array $known, $prefix, array
 			);
 		}
 
+		if ( ! $freeform && ! wpmcp_child_slots_sound( $block ) ) {
+			$found[] = array(
+				'path'       => $path,
+				'name'       => $block['blockName'],
+				'constructs' => array( 'a child block placed inside a tag, a comment or raw text of its wrapper; children go between tags' ),
+				'stored'     => $filtered,
+				'fragments'  => array(),
+				'explained'  => false,
+				'misplaced'  => true,
+			);
+		}
+
 		if ( ! $freeform && ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
 			wpmcp_find_unstable_blocks( $block['innerBlocks'], $known, $path, $found );
 		}
@@ -715,7 +729,7 @@ function wpmcp_unstable_summary( array $blocks, $noun = 'block' ) {
 		if ( ! empty( $said ) ) {
 			$part .= ': ' . implode( '; ', $said );
 		}
-		if ( isset( $block['explained'] ) && ! $block['explained'] ) {
+		if ( isset( $block['explained'] ) && ! $block['explained'] && empty( $block['misplaced'] ) ) {
 			$part .= sprintf( '. WordPress would also change more of this block; it would store it as: %s', wpmcp_shorten( $block['stored'], 120 ) );
 		}
 
@@ -886,17 +900,117 @@ function wpmcp_normalize_jsonld( $html ) {
 /**
  * Remove safe JSON-LD before looking for markup that runs.
  *
+ * Only a script element that a browser would see as one is removed. The
+ * same characters inside an attribute value are text to a browser, and
+ * until 0.21.1 they were cut out there too: what followed the cut was then
+ * judged as part of the attribute, while the stored page had it as an
+ * attribute of its own, handlers included.
+ *
+ * A space is left in place of the element, so what stood before and after
+ * it cannot join up into a tag that is not in the stored markup.
+ *
  * @param string $html Content.
  * @return string
  */
 function wpmcp_strip_safe_jsonld( $html ) {
-	return (string) preg_replace_callback(
-		wpmcp_jsonld_regex(),
-		function ( $m ) {
-			return wpmcp_jsonld_inner_safe( $m[2] ) ? '' : $m[0];
-		},
-		(string) $html
+	$html = (string) $html;
+	if ( false === stripos( $html, 'ld+json' ) ) {
+		return $html;
+	}
+
+	return wpmcp_replace_real_elements(
+		$html,
+		array( 'SCRIPT' ),
+		function ( $element ) {
+			return preg_match( '#^' . substr( wpmcp_jsonld_regex(), 1, -3 ) . '$#isD', $element, $m ) && wpmcp_jsonld_inner_safe( $m[2] )
+				? ' '
+				: $element;
+		}
 	);
+}
+
+/**
+ * Pass whole elements through a callback, but only real ones.
+ *
+ * A pattern such as "<script ...>...</script>" also matches inside an
+ * attribute value or a comment. WordPress's own HTML tokenizer says where
+ * a tag really starts; each such tag gets a marker nobody could have
+ * written, the pattern matches marked tags only, and the marker goes
+ * again. Without the tokenizer nothing is an element, so nothing gets an
+ * exception.
+ *
+ * @param string   $html     Markup.
+ * @param string[] $tags     Tag names in upper case, elements that hold raw text.
+ * @param callable $callback Receives the element's exact text, returns its replacement.
+ * @return string
+ */
+function wpmcp_replace_real_elements( $html, array $tags, callable $callback ) {
+	$html = (string) $html;
+	if ( ! class_exists( 'WP_HTML_Tag_Processor' ) || ! preg_match( '#<(?:' . implode( '|', $tags ) . ')\b#i', $html ) ) {
+		return $html;
+	}
+
+	$name   = 'data-wpmcp-' . bin2hex( random_bytes( 12 ) );
+	$marker = ' ' . $name . '="1"';
+	$walker = new \WP_HTML_Tag_Processor( $html );
+	while ( $walker->next_tag() ) {
+		if ( in_array( $walker->get_tag(), $tags, true ) ) {
+			$walker->set_attribute( $name, '1' );
+		}
+	}
+
+	$replaced = preg_replace_callback(
+		'#<(' . implode( '|', $tags ) . ')' . preg_quote( $marker, '#' ) . '[^>]*>.*?</\1\s*>#is',
+		function ( $m ) use ( $callback, $marker ) {
+			return $callback( str_replace( $marker, '', $m[0] ) );
+		},
+		$walker->get_updated_html()
+	);
+
+	return null === $replaced ? $html : str_replace( $marker, '', $replaced );
+}
+
+/**
+ * Does every child of this block sit where a child can sit?
+ *
+ * A block's wrapper is judged without its children and each child on its
+ * own. That only holds if a child starts between tags. With the slot
+ * inside an attribute value of the wrapper, both halves look harmless and
+ * the child's quotes end the attribute once they are put together; that
+ * was open until 0.21.1. So every slot is filled with a comment, and
+ * WordPress's HTML tokenizer has to find each of them as a comment.
+ *
+ * @param array $block Parsed block.
+ * @return bool
+ */
+function wpmcp_child_slots_sound( array $block ) {
+	$chunks = (array) ( $block['innerContent'] ?? array() );
+	$slots  = count( array_filter( $chunks, 'is_null' ) );
+	if ( 0 === $slots ) {
+		return true;
+	}
+	if ( '' === trim( implode( '', array_filter( $chunks, 'is_string' ) ) ) ) {
+		return true;
+	}
+	if ( ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+		return false;
+	}
+
+	$slot = 'wpmcp-slot-' . bin2hex( random_bytes( 12 ) );
+	$html = '';
+	foreach ( $chunks as $chunk ) {
+		$html .= null === $chunk ? '<!--' . $slot . '-->' : (string) $chunk;
+	}
+
+	$found  = 0;
+	$walker = new \WP_HTML_Tag_Processor( $html );
+	while ( $walker->next_token() ) {
+		if ( '#comment' === $walker->get_token_name() && $slot === $walker->get_modifiable_text() ) {
+			++$found;
+		}
+	}
+
+	return $found === $slots;
 }
 
 /**

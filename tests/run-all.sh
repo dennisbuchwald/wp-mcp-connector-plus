@@ -32,9 +32,9 @@ PHP="${PHP:-php}"
 PHP_FLAGS=(-d error_reporting=-1 -d display_errors=1 -d display_startup_errors=1 -d log_errors=0)
 NOISE='(PHP )?(Warning|Notice|Deprecated|Fatal error|Parse error):'
 
-for file in class-wp-block-parser.php class-wp-block-parser-block.php class-wp-block-parser-frame.php; do
+for file in class-wp-block-parser.php class-wp-block-parser-block.php class-wp-block-parser-frame.php class-wp-html-tag-processor.php; do
 	if [ ! -f "$TESTS/wp-shim/$file" ]; then
-		echo "WordPress block parser missing, fetching it."
+		echo "WordPress block parser or HTML tokenizer missing, fetching them."
 		bash "$TESTS/fetch-shim.sh"
 		break
 	fi

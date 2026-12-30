@@ -60,6 +60,12 @@ check( array( 'name' => 'a<b' ) === json_decode( trim( preg_replace( '#</?script
 $breakout = '<script type="application/ld+json">{"x":"</script><script>alert(1)</script>"}</script>';
 check( true === wpmcp_kses_impact( '', $breakout )['introduces'], 'ein Ausbruch aus dem Tag wird abgelehnt' );
 
+// Inside an attribute the same characters are text, not an element.
+$in_attr = '<p title="' . "<script type='application/ld+json'>" . '{" onmouseover=x() y=":1}</script>">Text</p>';
+check( $in_attr === wpmcp_strip_safe_jsonld( $in_attr ), 'JSON-LD in einem Attributwert wird nicht herausgenommen' );
+check( true === wpmcp_kses_impact( '', $in_attr )['introduces'], 'und der Handler dahinter abgelehnt' );
+check( ' ' === wpmcp_strip_safe_jsonld( $single ), 'ein echtes Element hinterlaesst ein Leerzeichen, damit nichts zusammenwaechst' );
+
 echo "\n\033[1mWas weiter ein Script ist\033[0m\n";
 
 check( true === wpmcp_kses_impact( '', '<script type="text/javascript">x()</script>' )['introduces'], 'ein anderer type' );

@@ -305,7 +305,7 @@ they are not registered.
 | `wpmcp/content-fetch-live` | The public URL over HTTP: what a visitor receives, cache headers and a parsed `head` (title, description, canonical, robots, Open Graph) included. `contains` answers "is my change on the page?" in a few hundred bytes; `body_only` drops header, footer, styles and scripts. |
 | `wpmcp/media-list` | Attachments with alt text, title and every post that embeds them. `missing_alt` narrows it to the ones with none. |
 | `wpmcp/media-read` | One attachment in the same shape. Takes `id`, or `post_id` like every other tool. |
-| `wpmcp/media-update` | *Write levels only.* Sets alt text or title. No delete, no file replacement. |
+| `wpmcp/media-update` | *Write levels only.* Sets alt text or title. No delete, no file replacement. Both belong to the file, not to a page, so a change shows at once wherever a theme reads them from the media library, on the "Drafts" level too. |
 | `wpmcp/media-upload` | *Write levels only, works only in a work session.* A JPEG, PNG or WebP into the media library, alt text required. Outside a session it answers `wpmcp_session_required`. |
 | `wpmcp/elementor-read` | *Only where Elementor runs.* An Elementor page as an outline of its elements (id, path, type) with what each HTML widget says, or one element in full with its markup verbatim. |
 | `wpmcp/elementor-write` | *Only where Elementor runs, write levels only.* Operations by element id (`patch_html`, `set_html`, `set_settings`, `insert`, `duplicate`, `move`, `remove`), saved through Elementor itself. Dry run by default. |
@@ -1206,7 +1206,7 @@ Each suite exists because of a specific failure:
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed and why.
 
-**v0.21.0.** In daily use on customer sites, reading and writing. Whole
+**v0.21.1.** In daily use on customer sites, reading and writing. Whole
 pages have been built through it — created, filled, given their SEO fields
 and put in the right place in the tree — and long legal texts have been
 corrected across eighteen pages at once.

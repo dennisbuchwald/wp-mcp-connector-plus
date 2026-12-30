@@ -166,13 +166,15 @@ $GLOBALS['wpdb']->rows = array(
 	row( 12, '<img class="alignleft wp-image-1 size-full" src="/z.jpg">' ),
 	row( 13, '<figure><img class="wp-image-100"></figure>' ),
 	row( 14, '<img src="https://alt.test/wp-content/uploads/2026/09/bild-1.jpg">' ),
+	row( 15, '<img src="https://alt.test/wp-content/uploads/2026/09/bild-1-300x200.jpg">' ),
+	row( 16, '<img src="https://alt.test/wp-content/uploads/2026/09/bild-1-zwei.jpg">' ),
 );
 
 $GLOBALS['url_calls'] = 0;
 $usage = wpmcp_media_usage( array( 1, 12 ) );
 $one   = $usage[1];
 sort( $one );
-check( array( 10, 12, 14 ) === $one, 'Bild 1 steckt in 10, 12 und 14, nicht in 11 oder 13', 'gefunden: ' . implode( ', ', $one ) );
+check( array( 10, 12, 14, 15 ) === $one, 'Bild 1 steckt in 10, 12, 14 und als verkleinerte Fassung in 15, nicht in 11, 13 oder 16', 'gefunden: ' . implode( ', ', $one ) );
 check( array( 11 ) === $usage[12], 'Bild 12 nur in 11', 'gefunden: ' . implode( ', ', $usage[12] ) );
 check( $GLOBALS['url_calls'] <= 2, 'die URL wird je Bild einmal bestimmt, nicht je Seite', $GLOBALS['url_calls'] . ' Aufrufe' );
 
